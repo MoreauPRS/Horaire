@@ -258,6 +258,7 @@ table.tb{width:100%;border-collapse:collapse;font-size:15px}
   </div>
   <section id="vueBons" hidden style="display:grid;gap:12px">
     <div class="aide" style="color:var(--muted)">Touchez le client pour ouvrir son bon, cocher ce qui part, faire signer et enregistrer.</div>
+    <div class="alerte" id="etatBons" role="status" hidden></div>
     <div class="listeBons" id="listeBons"><div class="charge">Chargement…</div></div>
   </section>
   <section id="vueRec" hidden style="display:grid;gap:12px">
@@ -280,7 +281,7 @@ table.tb{width:100%;border-collapse:collapse;font-size:15px}
   </div>
   <main id="semaines" style="display:grid;gap:18px"><div class="charge">Chargement…</div></main>
   </div>
-  <footer>Touchez une job pour voir l’adresse, l’itinéraire et les documents. L’horaire se met à jour tout seul toutes les 5 minutes. <span style="opacity:.7">Version du 10 nov. soir (réceptions v9, terminées).</span></footer>
+  <footer>Touchez une job pour voir l’adresse, l’itinéraire et les documents. L’horaire se met à jour tout seul toutes les 5 minutes. <span style="opacity:.7">Version du 22 nov. (v13 : horaire = plan de cedule_coeur).</span></footer>
 </div>
 
 <dialog id="fiche" aria-labelledby="ficheTitre"></dialog>
@@ -295,8 +296,11 @@ if(window.API_URL&&!(window.google&&google.script&&google.script.run)){
     if(nom==='withSuccessHandler')return f=>faire(f,ko);
     if(nom==='withFailureHandler')return f=>faire(ok,f);
     return (...args)=>{
-      fetch(window.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:nom,args}),redirect:'follow'})
-        .then(r=>r.json()).then(j=>ok&&ok(j)).catch(e=>ko&&ko(e));
+      // v12 (hors ligne) : les lectures abandonnent après 15 s pour qu'on voie tout de suite la copie gardée dans la tablette ; signerBon : 45 s ; les autres appels sans limite
+      const ms=({getHoraire:15000,getBons:15000,getReceptions:15000,getProduction:15000,signerBon:45000})[nom]||0;
+      const ac=(ms&&window.AbortController)?new AbortController():null, tm=ac?setTimeout(()=>ac.abort(),ms):0;
+      fetch(window.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:nom,args}),redirect:'follow',signal:ac?ac.signal:undefined})
+        .then(r=>r.json()).then(j=>{clearTimeout(tm);ok&&ok(j)}).catch(e=>{clearTimeout(tm);ko&&ko(e)});
     };
   }});
   window.google={script:{run:faire(null,null)}};
@@ -393,6 +397,14 @@ function placer(liste){
     return s;
   };
   tri.forEach(x=>{
+    // v13 : source unique. Le plan des demi-journées écrit par cedule_coeur est affiché tel quel
+    // (ignoré seulement s'il est périmé : il ne commence pas à la date estimée, ou la job est terminée).
+    if(x.plan&&!x.terminee&&x.deb&&x.plan.slice(0,8)===x.deb.replace(/-/g,'')){
+      const sp=x.plan.split(',').filter(Boolean).map(t=>t.slice(0,4)+'-'+t.slice(4,6)+'-'+t.slice(6,8)+(t.slice(8)==='A'?'am':'pm'));
+      sp.forEach(k=>occ[x.eq+k]=1);
+      x.slots=sp;x.debut=sp[0].slice(0,10);x.fin=sp[sp.length-1].slice(0,10);x.alt=x.eq==='D'&&ALT.has(x.num);
+      return;
+    }
     let s=essai(x,()=>!!x.encours);
     if(x.finp&&s.length&&s[s.length-1].slice(0,10)>x.finp){
       const s2=essai(x,j=>!!x.encours||j<=x.finp);
@@ -563,7 +575,7 @@ function charger(nip,premiere){
       return;
     }
     NIP=nip;try{localStorage.setItem('horaire-nip',nip)}catch(e){}
-    try{localStorage.setItem('horaire-data',JSON.stringify(r.data))}catch(e){}
+    try{localStorage.setItem('horaire-data',JSON.stringify(r.data));localStorage.setItem('horaire-data-t',String(Date.now()))}catch(e){}
     DATA=r.data;appliquerConfig(DATA);DATA.jobs=placer(DATA.jobs||[]);
     document.getElementById('ecranNip').hidden=true;document.getElementById('app').hidden=false;
     // V5d : on affiche l'heure des DONNÉES (copie du serveur), pas l'heure du téléphone ; alerte rouge si elles sont vieilles
@@ -571,9 +583,15 @@ function charger(nip,premiere){
     elMaj.textContent='Données de '+dm.getHours()+' h '+String(dm.getMinutes()).padStart(2,'0')+(ag>=15?' ⚠ vieilles de '+ag+' min':'');elMaj.style.color=ag>=15?'#ff6b57':'';
     boutons();rendre();if(document.getElementById('so').value.trim())chercher(false);
     if(premiere){montrerVue(vue)}else if(vue==='cue'||vue==='liv')chargerBons();else if(vue==='rec')chargerRec();else if(vue==='prod'&&PR.sous!=='nouvelle')chargerProd();
+    try{synchroniserSignatures()}catch(e){}
   },err=>{
     if(premiere&&!DATA){montrerNip('Connexion impossible : '+err)}
-    else document.getElementById('maj').textContent='Hors ligne — dernière version affichée';
+    else{
+      // v12 : pas de réseau -> on garde l'écran, on dit de quand date la copie, et on ouvre quand même l'onglet choisi (cueillettes / livraisons gardées dans la tablette)
+      const tt=Number(lsGet('horaire-data-t',0)), el=document.getElementById('maj');
+      el.textContent='⚠ Hors ligne — copie de '+(tt?hhmm(tt):'la dernière version');el.style.color='#ff6b57';
+      if(premiere){try{montrerVue(vue)}catch(e){}}
+    }
   });
 }
 function montrerNip(msg){
@@ -632,11 +650,110 @@ function appelerGs(fn,args,ok,ko){
     setTimeout(()=>{if(fn==='getBons')ok({ok:true,bons:JSON.parse(JSON.stringify(window.MOCK_BONS))});else if(fn==='getReceptions')ok({ok:true,receptions:JSON.parse(JSON.stringify(window.MOCK_RECS||[]))});else if(fn==='confirmerReception')ok({ok:true,zoho:{ok:true,simulation:true}});else if(fn==='changerEmplacement')ok({ok:true,emplacement:args[3]});else ok({ok:true,num:'BL-'+BONS[0].so+'-1',reste:0,pdf:'#',zoho:{ok:true,simulation:true,notes:['aperçu']}})},150);
   }else ko('Service indisponible');
 }
+// ===== v12 : fonctionne sans réseau =====
+// - la dernière liste des bons est gardée dans la tablette (horaire-bons) et s'affiche tout de suite, même sans réseau ;
+// - une signature faite sans réseau est gardée dans la tablette (horaire-signatures) et envoyée toute seule au retour du réseau ;
+// - les colis déjà signés hors ligne sont marqués « en attente d'envoi » et ne peuvent pas être signés deux fois.
+const CLE_BONS='horaire-bons', CLE_SIG='horaire-signatures';
+const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+const hhmm=t=>{const d=new Date(t);return d.getHours()+' h '+String(d.getMinutes()).padStart(2,'0')};
+const itemKey=it=>String(it.cle||((it.desc||'')+'|'+(it.qte||'')));
+let SIGS=lsGet(CLE_SIG,[]);
+const sigEnAttente=()=>SIGS.filter(s=>s.etat==='attente'||s.etat==='envoi'||s.etat==='erreur');
+function sauverSigs(){return lsSet(CLE_SIG,SIGS)}
+function appliquerAttente(bons){
+  SIGS.forEach(s=>{
+    if(s.etat==='ok')return;
+    const b=bons.find(x=>x.fichier===s.fichier);if(!b)return;
+    (b.colis||[]).forEach(g=>g.items.forEach(it=>{if(!it.remis&&!it.attente&&s.cles.indexOf(itemKey(it))>=0){it.remis=s.date;it.bon='en attente d’envoi';it.local=true}}));
+  });
+  return bons.filter(b=>resteBon(b)>0);
+}
+function etatBons(txt,rouge){
+  const e=document.getElementById('etatBons');if(!e)return;
+  e.hidden=!txt;e.textContent=txt||'';e.style.borderColor=rouge?'var(--today)':'var(--B)';e.style.fontWeight=rouge?'700':'400';
+}
 function chargerBons(){
+  // 1) tout de suite : la dernière copie gardée dans la tablette
+  const c=lsGet(CLE_BONS,null);
+  if(!BONS.length&&c&&Array.isArray(c.bons)){BONS=appliquerAttente(JSON.parse(JSON.stringify(c.bons)));rendreBons()}
+  // 2) puis la version à jour, si le réseau répond
   appelerGs('getBons',[NIP],r=>{
-    if(!r||!r.ok){document.getElementById('listeBons').innerHTML=`<div class="alerte">${esc(r&&r.err||'Erreur')}</div>`;return}
-    BONS=r.bons||[];rendreBons();
-  },err=>{document.getElementById('listeBons').innerHTML=`<div class="alerte">Connexion impossible : ${esc(err)}</div>`});
+    if(!r||!r.ok){
+      if(c&&Array.isArray(c.bons)){etatBons('⚠ Liste de '+hhmm(c.t)+' : '+((r&&r.err)||'erreur du serveur')+'. La copie gardée dans la tablette est affichée.',true);return}
+      document.getElementById('listeBons').innerHTML=`<div class="alerte">${esc(r&&r.err||'Erreur')}</div>`;return;
+    }
+    lsSet(CLE_BONS,{t:Date.now(),bons:r.bons||[]});
+    BONS=appliquerAttente(JSON.parse(JSON.stringify(r.bons||[])));rendreBons();
+    const n=sigEnAttente().length;
+    etatBons(n?'⏳ '+n+' signature'+(n>1?'s':'')+' gardée'+(n>1?'s':'')+' sur la tablette, en attente d’envoi.':'',false);
+  },err=>{
+    const c2=lsGet(CLE_BONS,null);
+    if(c2&&Array.isArray(c2.bons)){
+      if(!BONS.length){BONS=appliquerAttente(JSON.parse(JSON.stringify(c2.bons)));rendreBons()}
+      etatBons('⚠ Hors ligne — liste de '+hhmm(c2.t)+'. Vous pouvez faire signer : l’envoi à Zoho se fera tout seul au retour du réseau.',true);
+    }else document.getElementById('listeBons').innerHTML=`<div class="alerte">Pas de réseau et aucune liste gardée dans la tablette. Ouvrez cette page une fois avec du réseau (wifi) avant de partir : la liste sera alors disponible hors ligne.</div>`;
+  });
+}
+// ---- signatures gardées hors ligne ----
+function dessinerSigs(){
+  let b=document.getElementById('bandeSig');
+  if(!b){b=document.createElement('div');b.id='bandeSig';b.setAttribute('role','status');b.style.cssText='position:fixed;left:12px;right:12px;bottom:76px;z-index:51;display:flex;flex-direction:column;gap:6px';document.body.appendChild(b)}
+  b.innerHTML='';
+  SIGS.forEach(s=>{
+    const d=document.createElement('div');
+    d.style.cssText='padding:10px 14px;border-radius:10px;font-weight:600;box-shadow:0 2px 10px rgba(0,0,0,.35);display:flex;gap:10px;align-items:center;justify-content:space-between;color:#fff;background:'+(s.etat==='erreur'?'#8e2a1f':s.etat==='ok'?'#1f6b3a':'#243442');
+    if(s.etat==='erreur'){
+      d.innerHTML=`<span>⚠ ${esc(s.nom)} : bon signé, mais pas encore enregistré dans Zoho. ${esc(s.err||'')} Avisez Sébastien.</span><span style="display:flex;gap:8px"><button class="btn" type="button" data-a="re">Réessayer</button><button class="btn" type="button" data-a="rm">Retirer</button></span>`;
+      d.querySelector('[data-a="re"]').onclick=()=>{s.etat='attente';s.err='';sauverSigs();dessinerSigs();synchroniserSignatures()};
+      d.querySelector('[data-a="rm"]').onclick=()=>{if(!confirm('Retirer cette signature de la tablette ? Elle sera perdue.'))return;SIGS=SIGS.filter(y=>y!==s);sauverSigs();dessinerSigs();chargerBonsSiVisible()};
+    }else d.innerHTML=`<span>${s.etat==='ok'?'✓ '+esc(s.nom)+' : '+esc(s.num||'enregistré'):s.etat==='envoi'?'⏳ '+esc(s.nom)+' : envoi en cours…':'⏳ '+esc(s.nom)+' : signature gardée sur la tablette, envoi au retour du réseau'}</span>`;
+    b.appendChild(d);
+  });
+  b.hidden=!SIGS.length;
+}
+function chargerBonsSiVisible(){if(vue==='cue'||vue==='liv')chargerBons()}
+let SYNC=false;
+function synchroniserSignatures(){
+  if(SYNC)return;
+  if(navigator.onLine===false)return;
+  const s=SIGS.find(x=>x.etat==='attente');
+  if(!s){return}
+  SYNC=true;s.etat='envoi';dessinerSigs();
+  const fin=(continuer)=>{
+    sauverSigs();dessinerSigs();SYNC=false;
+    if(s.etat==='ok'){setTimeout(()=>{SIGS=SIGS.filter(y=>y!==s);sauverSigs();dessinerSigs();chargerBonsSiVisible()},4000)}
+    if(continuer)synchroniserSignatures();
+  };
+  const reseau=()=>{s.etat='attente';fin(false)};
+  const erreur=m=>{s.etat='erreur';s.err=m;fin(true)};
+  appelerGs('getBons',[NIP],r=>{
+    if(!r||!r.ok)return erreur((r&&r.err)||'Lecture des bons impossible.');
+    const b=(r.bons||[]).find(x=>x.fichier===s.fichier);
+    if(!b){s.etat='ok';s.num='bon déjà remis ou fermé';return fin(true)}
+    const choix=[];let manque=0;
+    s.cles.forEach(k=>{let trouve=false;(b.colis||[]).forEach((g,gi)=>g.items.forEach((it,ii)=>{if(!trouve&&itemKey(it)===k){trouve=true;if(!it.remis&&!it.attente)choix.push([gi,ii])}}));if(!trouve)manque++});
+    if(manque)return erreur('Le contenu du bon a changé depuis la signature.');
+    if(!choix.length){s.etat='ok';s.num='déjà enregistré';return fin(true)}
+    appelerGs('signerBon',[NIP,s.fichier,choix,s.nomRecu,s.signature],x=>{
+      if(x&&x.ok){s.etat='ok';s.num=(x.num||'bon')+' enregistré';return fin(true)}
+      if(x&&/Aucun colis/i.test(x.err||'')){s.etat='ok';s.num='déjà enregistré';return fin(true)}
+      erreur((x&&x.err)||'Erreur du serveur.');
+    },reseau);
+  },reseau);
+}
+window.addEventListener('online',()=>{try{synchroniserSignatures()}catch(e){}if(NIP!==undefined&&!document.hidden)charger(NIP,false)});
+setInterval(()=>{if(SIGS.some(x=>x.etat==='attente'))synchroniserSignatures()},45000);
+// garde la signature faite sans réseau ; renvoie true si elle est bien gardée
+function garderSignature(b,choix,nomRecu,signature){
+  const cles=choix.map(c=>itemKey(b.colis[c[0]].items[c[1]]));
+  const s={id:Date.now()+'-'+b.so,t:Date.now(),date:auj(),fichier:b.fichier,so:b.so,nom:b.nom||b.client||('SO-'+b.so),cles:cles,nomRecu:nomRecu,signature:signature,etat:'attente',err:''};
+  SIGS.push(s);
+  if(!sauverSigs()){SIGS.pop();return false}
+  choix.forEach(c=>{const it=b.colis[c[0]].items[c[1]];it.remis=s.date;it.bon='en attente d’envoi';it.local=true});
+  dessinerSigs();
+  return true;
 }
 function rendreBons(){
   const el=document.getElementById('listeBons');el.innerHTML='';
@@ -760,7 +877,21 @@ function ouvrirBon(i){
     // image de signature réduite (fond blanc) pour garder le PDF léger
     const w=600,h=Math.round(cv.height*w/cv.width),c2=document.createElement('canvas');c2.width=w;c2.height=h;
     const x2=c2.getContext('2d');x2.fillStyle='#fff';x2.fillRect(0,0,w,h);x2.drawImage(cv,0,0,w,h);
-    appelerGs('signerBon',[NIP,b.fichier,coches(),document.getElementById('bonNom').value.trim(),c2.toDataURL('image/png')],r=>{
+    const chS=coches(), nomS=document.getElementById('bonNom').value.trim(), sigS=c2.toDataURL('image/png');
+    // v12 : sans réseau, la signature est gardée dans la tablette et envoyée au retour du réseau
+    const horsLigne=()=>{
+      if(!garderSignature(b,chS,nomS,sigS)){bt.disabled=false;bt.textContent='Signer et enregistrer';document.getElementById('bonMsg').innerHTML='<div class="alerte"><b>Pas de réseau et la mémoire de la tablette est pleine.</b> Ne fermez pas cette fenêtre : imprimez la copie client, puis réessayez dès que le réseau revient.</div>';return}
+      dlg.querySelectorAll('input[type=checkbox]').forEach(c=>c.disabled=true);
+      document.getElementById('bonNom').disabled=true;cv.style.pointerEvents='none';
+      document.getElementById('sigEff').hidden=true;bt.hidden=true;
+      const zone=document.getElementById('zoneFin');zone.hidden=false;
+      zone.innerHTML=`<div class="ok"><b>Signature gardée sur la tablette</b>
+        <span>Pas de réseau : le bon sera enregistré dans Zoho et classé dans le dossier du client <b>dès que la connexion revient</b> (rien à refaire). Les colis signés sont déjà retirés de la liste.</span>
+        <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn plein" type="button" onclick="window.print()">Imprimer la copie client</button><button class="btn" type="button" onclick="document.getElementById('bon').close()">Terminer</button></div></div>`;
+      rendreBons();etatBons('⏳ '+sigEnAttente().length+' signature(s) gardée(s) sur la tablette, en attente d’envoi.',false);
+    };
+    if(navigator.onLine===false){horsLigne();return}
+    appelerGs('signerBon',[NIP,b.fichier,chS,nomS,sigS],r=>{
       if(!r||!r.ok){bt.disabled=false;bt.textContent='Signer et enregistrer';document.getElementById('bonMsg').innerHTML=`<div class="alerte">${esc(r&&r.err||'Erreur')}</div>`;return}
       dlg.querySelectorAll('input[type=checkbox]').forEach(c=>c.disabled=true);
       document.getElementById('bonNom').disabled=true;cv.style.pointerEvents='none';
@@ -772,7 +903,7 @@ function ouvrirBon(i){
         ${z.ok?(z.simulation?'<small>Mode essai : rien n’a été changé dans Zoho.</small>':'<small>Zoho est à jour (lignes livrées, bon classé dans le dossier du client).</small>'):`<div class="alerte"><b>Attention : Zoho n’a PAS été mis à jour.</b> Le bon signé est sauvegardé. Avisez Sébastien. (${esc(z.err||'')})</div>`}
         <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn plein" type="button" onclick="window.print()">Imprimer la copie client</button><button class="btn" type="button" onclick="document.getElementById('bon').close()">Terminer</button></div></div>`;
       chargerBons();
-    },err=>{bt.disabled=false;bt.textContent='Signer et enregistrer';document.getElementById('bonMsg').innerHTML=`<div class="alerte">Connexion impossible : ${esc(err)}. Réessayez.</div>`});
+    },err=>horsLigne());
   };
 }
 
@@ -1562,6 +1693,7 @@ const PROFILS={
   };
 })();
 
+dessinerSigs();
 charger(nipSauve,true); // sans NIP configuré, l'horaire s'ouvre directement; sinon l'écran NIP apparaît
 </script>
 </body>
