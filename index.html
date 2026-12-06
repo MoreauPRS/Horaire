@@ -281,7 +281,7 @@ table.tb{width:100%;border-collapse:collapse;font-size:15px}
   </div>
   <main id="semaines" style="display:grid;gap:18px"><div class="charge">Chargement…</div></main>
   </div>
-  <footer>Touchez une job pour voir l’adresse, l’itinéraire et les documents. L’horaire se met à jour tout seul toutes les 5 minutes. <span style="opacity:.7">Version du 22 nov. (v13 : horaire = plan de cedule_coeur).</span></footer>
+  <footer>Touchez une job pour voir l’adresse, l’itinéraire et les documents. L’horaire se met à jour tout seul toutes les 5 minutes. <span style="opacity:.7">Version du 5 déc. (v15 : réceptions — colis en trop, nouveau fournisseur, 2e lecture, dossier probable).</span></footer>
 </div>
 
 <dialog id="fiche" aria-labelledby="ficheTitre"></dialog>
@@ -1012,7 +1012,7 @@ function rendreRec(){
     const nbc=(r.colis||[]).reduce((n,x)=>n+(+x.qte||0),0);
     const dosC=(r.dossiers||[]).filter(d=>(d.lignes||[]).some(l=>!(l.statut==='Totalement reçu'||l.recueLe)))[0]||(r.dossiers||[])[0]||null;
     const cli=(dosC&&dosC.nom)||(dosC&&dosC.client)||r.clientBon||''; // titre = nom du dossier (ex. Hardy-02695), sinon le client
-    c.innerHTML=`<span class="typ">${esc(r.fournisseur||'Fournisseur ?')}</span><b>${esc(cli||'Client ?')}</b><small>${r.so?'SO-'+esc(r.so):(r.poLabel?'PO '+esc(r.poLabel):'Pas de n° de SO')}${r.commandeFournisseur?' · '+esc(r.commandeFournisseur):''}</small><span class="rst">${nbc} colis</span>${r.remarques?`<small>⚠ ${esc(r.remarques)}</small>`:''}`;
+    c.innerHTML=`<span class="typ">${esc(r.fournisseur||'Fournisseur ?')}</span><b>${esc(cli||'Client ?')}</b><small>${r.so?'SO-'+esc(r.so):(r.poLabel?'PO '+esc(r.poLabel):'Pas de n° de SO')}${r.commandeFournisseur?' · '+esc(r.commandeFournisseur):''}</small><span class="rst">${nbc} colis</span>${r.nouveauFournisseur?'<small style="color:var(--today);font-weight:700">⚠ NOUVEAU FOURNISSEUR : vérifier chaque ligne avec le bon</small>':''}${r.deuxiemeLecture&&r.deuxiemeLecture.accord===false?'<small style="color:var(--today);font-weight:700">⚠ 2e lecture différente : vérifier chaque ligne</small>':''}${r.remarques?`<small>⚠ ${esc(r.remarques)}</small>`:''}`;
     c.onclick=()=>ouvrirRec(i);el.appendChild(c);
   });
 }
@@ -1518,9 +1518,20 @@ const PROFILS={
   const entier=t=>{const m=String(t==null?'':t).match(/\d+/g);return m?+m[m.length-1]:null};
   let BON_VU=false,CTL_REC=null; // le bon original a-t-il été ouvert (référence obligatoire en cas d'écart)
   let CUEIL=null; // photo de cueillette déjà mise en page (JPEG base64)
+  let TROP=[]; // v14 : colis arrivés qui ne sont pas dans la liste lue {desc, qte, ligne}
   const baseEnv=envoyerEnFond;
   envoyerEnFond=function(r,args,lib){
     try{const ex=args&&args[5];if(ex&&!args[4]){if(CUEIL)ex.photoCueillette={data:CUEIL,bigWindow:r.bigWindow||''};if(r.bigWindow)ex.bigWindow=r.bigWindow}}catch(e){}
+    try{const ex=args&&args[5];const tr=TROP.filter(x=>x.qte>0&&String(x.desc||'').trim());
+      if(ex&&!args[4]&&tr.length){
+        const txt=tr.map(x=>x.qte+' '+String(x.desc).trim()+' (en trop : pas sur le bon lu)');
+        ex.colisEnTrop=tr.map(x=>({qte:x.qte,desc:String(x.desc).trim(),ligne:x.ligne||''}));
+        if(args[2]){const L=args[3]||[];
+          tr.forEach((x,k)=>{const lid=x.ligne||(L[0]&&L[0].id)||'';if(!lid)return;let l=L.find(y=>String(y.id)===String(lid));if(!l){l={id:lid,colis:'',complet:true,emplacement:''};L.push(l)}l.colis=(l.colis?l.colis+'\n':'')+txt[k]});
+          args[3]=L;
+        }else if(/Colis reçus : /.test(ex.commentaire||'')){ex.commentaire=String(ex.commentaire).replace(/(Colis reçus : [^\n]*)/,'$1 ; '+txt.join(' ; '))}
+        ex.commentaire=String(ex.commentaire||'')+(ex.commentaire?'\n':'')+'COLIS EN TROP (pas sur le bon lu) : '+tr.map(x=>x.qte+' '+String(x.desc).trim()).join(' ; ');
+      }}catch(e){}
     return baseEnv(r,args,lib)};
   function composerCueillette(file,r,dos){return new Promise((ok,ko)=>{const u=URL.createObjectURL(file),img=new Image();
     img.onload=()=>{const W=1400,k=Math.min(1,1600/Math.max(img.width,img.height));let pw=Math.round(img.width*k),ph=Math.round(img.height*k);
@@ -1533,13 +1544,47 @@ const PROFILS={
       if(r.bigWindow){g.fillStyle='#8e2a1f';g.font='bold 48px sans-serif';g.fillText('Plus grande fenêtre : '+r.bigWindow,20,210)}
       g.drawImage(img,20,H0,iw,ih);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',0.8).split(',')[1])};
     img.onerror=()=>{URL.revokeObjectURL(u);ko('photo illisible')};img.src=u})}
+  // v14 : zone « Colis en trop » : un colis arrivé que la lecture a oublié ; François le décrit, le compte et choisit la ligne de commande
+  const lignesOuvertes=r=>{const d=(r.dossiers||[]).filter(x=>(x.lignes||[]).some(l=>!(l.statut==='Totalement reçu'||l.recueLe)))[0]||null;return {dos:d,ouv:d?d.lignes.filter(l=>!(l.statut==='Totalement reçu'||l.recueLe)):[]}};
+  function zoneTrop(parent,ouv,onCh){
+    const z=document.createElement('div');z.style.cssText='margin-top:12px;border-top:1px dashed var(--line);padding-top:10px';
+    z.innerHTML='<b>Colis en trop</b> <small style="color:var(--muted)">: un colis arrivé qui n’est PAS dans la liste (la lecture l’a oublié). Décrivez-le comme il est écrit sur le bon.</small><div class="tropL" style="display:grid;gap:8px;margin-top:8px"></div><button class="btn" type="button" style="margin-top:8px">+ Ajouter un colis en trop</button>';
+    parent.appendChild(z);
+    const box=z.querySelector('.tropL');
+    const dessiner=()=>{box.innerHTML='';
+      TROP.forEach((x,k)=>{const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#fff4e0;border-radius:8px;padding:8px';
+        row.innerHTML='<input class="champ" style="flex:1 1 240px;font-size:16px;padding:8px" placeholder="Ex. : Boîte d’accessoires, Paquet de marches" value="'+esc(x.desc)+'">'+
+          '<button class="btn" type="button" data-t="m">−</button><b style="font-size:22px;min-width:30px;text-align:center">'+x.qte+'</b><button class="btn" type="button" data-t="p">+</button>'+
+          (ouv.length>1?'<select style="font:inherit;padding:8px" aria-label="Ligne de commande">'+ouv.map(l=>'<option value="'+esc(l.id)+'"'+(String(l.id)===String(x.ligne)?' selected':'')+'>'+esc(l.item||'Article')+'</option>').join('')+'</select>':'')+
+          '<button class="btn" type="button" data-t="x" aria-label="Retirer">✕</button>';
+        row.querySelector('input').oninput=e=>{x.desc=e.target.value;onCh()};
+        const sel=row.querySelector('select');if(sel)sel.onchange=e=>{x.ligne=e.target.value};
+        row.addEventListener('click',ev=>{const b=ev.target.closest('[data-t]');if(!b)return;
+          if(b.dataset.t==='p')x.qte++;else if(b.dataset.t==='m')x.qte=Math.max(1,x.qte-1);else TROP.splice(k,1);dessiner();onCh()});
+        box.appendChild(row)});
+    };
+    z.querySelector('button.btn').onclick=()=>{TROP.push({desc:'',qte:1,ligne:ouv[0]?String(ouv[0].id):''});dessiner();onCh();const ins=box.querySelectorAll('input');if(ins.length)ins[ins.length-1].focus()};
+    dessiner();return z;
+  }
   const base=ouvrirRec;
   ouvrirRec=function(i){
-    CUEIL=null;BON_VU=false;CTL_REC=null;
+    CUEIL=null;BON_VU=false;CTL_REC=null;TROP=[];
     base(i);
     try{
       const r=RECS[i],dlg=document.getElementById('rec');if(!r||!dlg)return;
-      const tb=dlg.querySelector('table.tb');if(!tb||!dlg.querySelector('.rck'))return;
+      const tb=dlg.querySelector('table.tb');
+      if(!tb||!dlg.querySelector('.rck')){
+        if(!(r.colis||[]).length){ // la lecture n'a trouvé aucun colis : François déclare ce qui est arrivé
+          const lo=lignesOuvertes(r),okB=document.getElementById('recOk'),sdB=document.getElementById('recSd'),b0=okB||sdB;
+          if(b0){const z=document.createElement('div');z.className='zone';
+            z.innerHTML='<div class="alerte" style="border:3px solid var(--today);font-weight:700">⚠ La lecture n’a trouvé AUCUN colis sur ce bon. Ouvrez le bon papier et ajoutez chaque colis arrivé ci-dessous.</div>';
+            b0.closest('.zone').insertAdjacentElement('beforebegin',z);zoneTrop(z,lo.ouv,()=>{});
+            if(okB&&lo.dos)okB.addEventListener('click',ev=>{const tr=TROP.filter(x=>x.qte>0&&String(x.desc||'').trim());if(!tr.length)return;
+              ev.stopImmediatePropagation();ev.preventDefault();
+              envoyerEnFond(r,[NIP,r.id,lo.dos.dossierId,[],false,{bris:false,commentaire:'',manquants:'',photos:PHOTOS.slice()}],'Réception enregistrée')},true);}
+        }
+        return;
+      }
       const cks=[...dlg.querySelectorAll('.rck')];
       const dosT=(r.dossiers||[]).filter(d=>d.type)[0]||null, typ=dosT?String(dosT.type):'';
       const cueillette=/cueill/i.test(typ), sunspace=/sunspace/i.test(r.fournisseur||'');
@@ -1560,6 +1605,24 @@ const PROFILS={
       const ban=document.createElement('span');ban.style.cssText='font-weight:700;margin-left:auto'+(ico?'':';color:#e67e22');
       ban.textContent=ico||('⚠ Type de projet non précisé'+((r.dossiers||[]).length?'':' (aucun dossier lié)'));meta.appendChild(ban);
       if(ent)ent.insertAdjacentElement('afterend',meta);
+      const dl2=r.deuxiemeLecture&&r.deuxiemeLecture.accord===false, alerteF=!!r.nouveauFournisseur||dl2;
+      if(alerteF){const nb=document.createElement('div');nb.className='zone';
+        nb.innerHTML='<div class="alerte" style="border:3px solid var(--today);font-weight:700">'+(r.nouveauFournisseur?'⚠ NOUVEAU FOURNISSEUR : la lecture automatique n’est pas encore rodée pour ce fournisseur.<br>':'')+
+          (dl2?'⚠ Deux lectures du bon ne donnent pas le même résultat'+(r.deuxiemeLecture.resume?' ('+esc(r.deuxiemeLecture.resume)+')':'')+'.<br>':'')+
+          'Ouvrez le bon (« Voir le bon »), vérifiez CHAQUE ligne avec le papier, et ajoutez les colis en trop.</div>';
+        meta.insertAdjacentElement('afterend',nb)}
+      // v15 : dossier proposé par le nom du client ou par le n° de commande de la ligne : François le confirme, ou le refuse sans perdre la réception
+      if(r.dossierProbable){const zp2=document.createElement('div');zp2.className='zone';
+        zp2.innerHTML='<div class="alerte" style="border:3px solid #b45309;font-weight:700">⚠ DOSSIER PROBABLE : '+esc((dosT&&dosT.nom)||((r.dossiers||[])[0]||{}).nom||'')+
+          (r.dossierProbable==='client'?' — trouvé par le nom du client (le bon n’a pas de numéro de SO).':' — trouvé par le n° de commande inscrit sur la ligne (le bon porte '+esc(r.so||'')+').')+
+          '<br>Si c’est le bon dossier, comptez et enregistrez comme d’habitude. Sinon :<div style="margin-top:8px"><button class="btn" type="button" id="pasCeDossier">Ce n’est pas ce dossier : classer sans dossier</button></div></div>';
+        meta.insertAdjacentElement('afterend',zp2);
+        zp2.querySelector('#pasCeDossier').onclick=()=>{
+          if(!confirm('Classer ce bon SANS dossier ? Les colis du bon seront notés dans le commentaire.'))return;
+          const recus=(r.colis||[]).map(c=>(c.qte==null?'?':c.qte)+' '+(c._orig?c._orig.desc:c.desc));
+          envoyerEnFond(r,[NIP,r.id,'',[],false,{bris:false,manquants:'',categorie:r.categorie||'autre',photos:PHOTOS.slice(),
+            commentaire:'Dossier probable refusé par François ('+(((r.dossiers||[])[0]||{}).nom||'')+') : classé sans dossier.'+(recus.length?'\nColis reçus : '+recus.join(' ; '):'')}],'Classé sans dossier')};
+      }
       // contrôles en haut
       const ctlBox=document.createElement('div');ctlBox.id='recCtl';ctlBox.className='zone';ctlBox.style.cssText='display:grid;gap:4px;font-size:15px';
       meta.insertAdjacentElement('afterend',ctlBox);
@@ -1646,6 +1709,7 @@ const PROFILS={
         <div><small>Total expédié (somme des lignes)</small><b id="recTotExp">0</b></div>
                 <div><small>Total reçu (compté)</small><b id="recTotRecu">0</b></div>`;
       zT.appendChild(tg);
+      const loT=lignesOuvertes(r);zoneTrop(zT,loT.ouv,()=>maj());
       // case « J'ai relu » : bloque Enregistrer tant que les contrôles ne passent pas
       const btns=['recOk','recSd'].map(id=>document.getElementById(id)).filter(Boolean);
       if(btns.length){
@@ -1655,7 +1719,7 @@ const PROFILS={
         z.insertBefore(lab,z.firstChild);lab.querySelector('input').onchange=()=>ctl();
         const cb=document.getElementById('recCtl');if(cb){cb.className='';cb.style.cssText='display:grid;gap:4px;font-size:15px;margin:0 0 12px';lab.insertAdjacentElement('afterend',cb)}
       }
-      function maj(){const e=document.getElementById('recTotRecu');if(e)e.textContent=Object.keys(recu).reduce((n,k)=>n+(compte[k]?recu[k]:0),0);ctl()}
+      function maj(){const e=document.getElementById('recTotRecu');if(e)e.textContent=Object.keys(recu).reduce((n,k)=>n+(compte[k]?recu[k]:0),0)+TROP.reduce((n,x)=>n+(x.qte||0),0);ctl()}
       function ctl(){
         const n=cks.length,cnt=Object.keys(compte).filter(k=>compte[k]).length;
         const c1=cnt===n;
@@ -1663,7 +1727,9 @@ const PROFILS={
         const eT=document.getElementById('recTotExp');if(eT)eT.textContent=sumE;
         const ecOrd=imprime!=null&&totQ!==imprime;
         const ecExp=avecTotalEcrit&&(ecritTot==null||sumE!==ecritTot);
-        const ecart=(ecOrd||ecExp)&&!!r.pdf;
+        const nTrop=TROP.length, tropVide=TROP.some(x=>!String(x.desc||'').trim());
+        const ecart=((ecOrd||ecExp)||alerteF||nTrop>0)&&!!r.pdf;
+        const raison=[ecOrd||ecExp?'écart de total':'',r.nouveauFournisseur?'nouveau fournisseur':'',dl2?'2e lecture différente':'',nTrop?nTrop+' colis en trop':''].filter(String).join(', ');
         const c4=!cueillette||!!CUEIL;
         const ecarts=cks.filter(ck=>{const ci=+ck.dataset.c;return compte[ci]&&recu[ci]!==attendu(ci)}).length;
         const L=(ok,txt)=>`<div style="color:${ok?'#1f6b3a':'#b45309'}">${ok?'✓':'✗'} ${txt}</div>`;
@@ -1672,10 +1738,11 @@ const PROFILS={
           (imprime!=null?L(!ecOrd,'Somme des « Ordered » = '+totQ+' (total imprimé : '+imprime+')'):'')+
           (avecTotalEcrit?L(!ecExp,'Somme des « Shipped » = '+sumE+' (total écrit sur le bon : '+(ecritTot==null?'non lu':ecritTot)+')'):'')+
           (cueillette?L(c4,'Photo de cueillette prise'):'')+
-          (ecart?L(BON_VU,BON_VU?'Écart : bon original consulté':'Écart avec le bon : ouvrez le bon original (« Voir le bon ») avant d’enregistrer'):'')+
+          (ecart?L(BON_VU,BON_VU?'Bon original consulté ('+raison+')':'Ouvrez le bon original (« Voir le bon ») avant d’enregistrer : '+raison):'')+
+          (nTrop?L(!tropVide,'Colis en trop : '+nTrop+(tropVide?' — décrire chaque colis':' déclaré(s)')):'')+
           `<div style="color:var(--muted)">${ecarts?ecarts+' écart(s) entre compté et écrit : noté comme manque/écart dans Zoho':'Aucun écart entre compté et écrit'}</div>`;
         const relu=document.getElementById('recRelu'),pret=c1&&c4;
-        const ok=pret&&relu&&relu.checked&&(!ecart||BON_VU);
+        const ok=pret&&relu&&relu.checked&&(!ecart||BON_VU)&&!tropVide;
         btns.forEach(b=>{b.disabled=!ok;b.style.opacity=b.disabled?.45:1});
         if(relu){relu.disabled=!pret;if(relu.disabled)relu.checked=false}
       }
