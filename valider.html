@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Validation de confirmation — Moreau PRS</title>
+<!-- valider.html v1 (5 déc. 2026) — dépôt GitHub « Horaire » (MoreauPRS), à côté de index.html.
+     Ouverte par les boutons ✅ Bon / ❌ Faux des courriels « [À valider] ». Envoie la réponse au script « Horaire tablette »
+     (doPost, fn = verdictConf), exactement comme la tablette. -->
+<style>
+  :root{--fond:#f5f6f8;--carte:#fff;--texte:#1b232b;--doux:#5b6670;--vert:#1a7f37;--rouge:#b42318}
+  @media (prefers-color-scheme:dark){:root{--fond:#14181c;--carte:#1e252b;--texte:#e8ecef;--doux:#9aa6b0}}
+  body{margin:0;background:var(--fond);color:var(--texte);font:16px/1.45 Arial,sans-serif}
+  main{max-width:560px;margin:24px auto;padding:0 16px}
+  .carte{background:var(--carte);border-radius:12px;padding:20px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+  h1{font-size:22px;margin:0 0 6px} .doux{color:var(--doux)} .ecarts{white-space:pre-wrap;font-size:14px;color:var(--doux)}
+  textarea{width:100%;box-sizing:border-box;font:16px Arial,sans-serif;padding:10px;border-radius:8px;border:1px solid #9aa6b0;min-height:110px}
+  button{border:0;border-radius:10px;padding:14px 26px;font-size:18px;font-weight:bold;color:#fff;cursor:pointer}
+  .vert{background:var(--vert)} .rouge{background:var(--rouge)} button:disabled{opacity:.5}
+  label{display:flex;gap:10px;align-items:center;margin:14px 0;font-size:16px} input[type=checkbox]{width:22px;height:22px}
+  .msg{font-size:18px;margin:10px 0}
+</style>
+</head>
+<body>
+<main><div class="carte" id="zone"><p class="doux">Chargement…</p></div></main>
+<script>
+const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbyoru1bznRE8UmgtP4dvYHFgs6vy8kYeaAHFAL6OYegWr0pa2thSl6flLu3ozcsly5Yog/exec';
+const P = new URLSearchParams(location.search);
+const Q = { vconf: P.get('vconf') || '', t: P.get('t') || '' };
+const V = P.get('v') || '';
+const zone = document.getElementById('zone');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+async function api(q) {
+  const r = await fetch(URL_SCRIPT, { method: 'POST', body: JSON.stringify({ fn: 'verdictConf', args: [Object.assign({}, Q, q)] }) });
+  return r.json();
+}
+function fin(titre, texte, coul) {
+  zone.innerHTML = `<h1 style="color:${coul}">${esc(titre)}</h1><p class="msg">${esc(texte)}</p><p class="doux">Tu peux fermer cette page.</p>`;
+  setTimeout(() => { try { window.close(); } catch (e) { } }, 2500);
+}
+function erreur(t) { zone.innerHTML = `<h1 style="color:var(--rouge)">Oups</h1><p class="msg">${esc(t)}</p><p class="doux">Tu peux aussi répondre au courriel : BON, ou FAUX suivi de ce qui ne va pas.</p>`; }
+async function envoyer(q, bouton) {
+  if (bouton) bouton.disabled = true;
+  try { const r = await api(q); if (!r.ok) { erreur(r.err || 'Erreur'); return; } fin('Merci', r.message, r.fait === 'Bon' ? 'var(--vert)' : 'var(--rouge)'); }
+  catch (e) { erreur('Pas de réponse du serveur : ' + e); if (bouton) bouton.disabled = false; }
+}
+(async function () {
+  if (!Q.vconf || !Q.t) { erreur('Lien incomplet : utilise les boutons du courriel.'); return; }
+  let i;
+  try { i = await api({ action: 'info' }); } catch (e) { erreur('Pas de réponse du serveur : ' + e); return; }
+  if (!i.ok) { erreur(i.err); return; }
+  const tete = `<h1>${esc(i.dossier)}</h1><p class="doux">${esc(i.fournisseur)} · le système dit : <b>${i.conforme ? 'Conforme' : esc(i.statut)}</b></p>`;
+  if (i.deja) { zone.innerHTML = tete + `<p class="msg">Déjà répondu : <b>${esc(i.verdict)}</b> le ${esc(i.repondu)}${i.crm ? '<br>CRM : ' + esc(i.crm) : ''}</p><p class="doux">Tu peux fermer cette page.</p>`; return; }
+  if (V === 'bon' && !i.conforme) { zone.innerHTML = tete + '<p class="doux">Enregistrement…</p>'; envoyer({ action: 'bon' }); return; }
+  if (V === 'bon') {
+    zone.innerHTML = tete + `<p>Date de confirmation : <b>${esc(i.dateConf)}</b><br>Livraison annoncée : <b>${esc(i.livraison || 'non indiquée')}</b></p>
+      <p><button class="vert" id="b">✅ Oui, inscrire au CRM</button></p>`;
+    document.getElementById('b').onclick = e => envoyer({ action: 'bonok' }, e.target);
+    return;
+  }
+  if (V === 'faux') {
+    zone.innerHTML = tete + (i.ecarts ? `<p class="ecarts">${esc(i.ecarts)}</p>` : '') +
+      `<p><b>Qu'est-ce qui ne va pas ?</b> (obligatoire)</p>
+       <textarea id="c" placeholder="${i.conforme ? 'ex. : la couleur confirmée est beige, on a commandé gris' : 'ex. : Sunspace arrondit toujours au pied, ce n\'est pas un écart'}"></textarea>
+       ${i.conforme ? '' : '<label><input type="checkbox" id="crm"> C\'est conforme : inscrire la confirmation au CRM</label>'}
+       <p><button class="rouge" id="b">Envoyer</button></p>`;
+    const c = document.getElementById('c'); c.focus();
+    document.getElementById('b').onclick = e => {
+      if (c.value.trim().length < 3) { c.style.borderColor = 'var(--rouge)'; c.focus(); return; }
+      envoyer({ action: 'fauxok', c: c.value.trim(), crm: !!(document.getElementById('crm') || {}).checked }, e.target);
+    };
+    return;
+  }
+  erreur('Lien incomplet : utilise les boutons du courriel.');
+})();
+</script>
+</body>
+</html>
