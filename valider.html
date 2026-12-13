@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Validation de confirmation — Moreau PRS</title>
-<!-- valider.html v2 (13 déc. 2026) : boutons Oui / Non des nouveaux courriels (v=oui, v=non) ; Bon / Faux des anciens toujours acceptés.
+<!-- valider.html v3 (13 déc. 2026) : ?relire=… (bouton « C'est corrigé — relire » des courriels « À associer »).
+     valider.html v2 (13 déc. 2026) : boutons Oui / Non des nouveaux courriels (v=oui, v=non) ; Bon / Faux des anciens toujours acceptés.
      valider.html v1 (5 déc. 2026) — dépôt GitHub « Horaire » (MoreauPRS), à côté de index.html.
      Ouverte par les boutons ✅ Bon / ❌ Faux des courriels « [À valider] ». Envoie la réponse au script « Horaire tablette »
      (doPost, fn = verdictConf), exactement comme la tablette. -->
@@ -46,6 +47,22 @@ async function envoyer(q, bouton) {
   catch (e) { erreur('Pas de réponse du serveur : ' + e); if (bouton) bouton.disabled = false; }
 }
 (async function () {
+  // v3 : relecture d'une confirmation « À associer »
+  const R = P.get('relire');
+  if (R) {
+    const apiR = async q => (await fetch(URL_SCRIPT, { method: 'POST', body: JSON.stringify({ fn: 'relireConf', args: [Object.assign({ relire: R }, q)] }) })).json();
+    let i;
+    try { i = await apiR({ action: 'info' }); } catch (e) { erreur('Pas de réponse du serveur : ' + e); return; }
+    if (!i.ok) { erreur(i.err); return; }
+    zone.innerHTML = `<h1>Relire la confirmation</h1><p class="doux">${esc(i.sujet)}</p>` + (i.deja ? `<p class="doux">Déjà relue le ${esc(i.relu)}.</p>` : '') +
+      `<p>Le dossier est corrigé dans le CRM ? Le système relit la confirmation tout de suite (environ une minute).</p><p><button class="vert" id="b">🔄 Relire maintenant</button></p>`;
+    document.getElementById('b').onclick = async e => {
+      e.target.disabled = true; e.target.textContent = 'Lecture en cours…';
+      try { const r = await apiR({ action: 'relire' }); if (!r.ok) { erreur(r.err); return; } fin('Merci', r.message, 'var(--vert)'); }
+      catch (err) { erreur('Pas de réponse du serveur : ' + err); }
+    };
+    return;
+  }
   if (!Q.vconf || !Q.t) { erreur('Lien incomplet : utilise les boutons du courriel.'); return; }
   let i;
   try { i = await api({ action: 'info' }); } catch (e) { erreur('Pas de réponse du serveur : ' + e); return; }
