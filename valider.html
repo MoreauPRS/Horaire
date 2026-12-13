@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Validation de confirmation — Moreau PRS</title>
-<!-- valider.html v1 (5 déc. 2026) — dépôt GitHub « Horaire » (MoreauPRS), à côté de index.html.
+<!-- valider.html v2 (13 déc. 2026) : boutons Oui / Non des nouveaux courriels (v=oui, v=non) ; Bon / Faux des anciens toujours acceptés.
+     valider.html v1 (5 déc. 2026) — dépôt GitHub « Horaire » (MoreauPRS), à côté de index.html.
      Ouverte par les boutons ✅ Bon / ❌ Faux des courriels « [À valider] ». Envoie la réponse au script « Horaire tablette »
      (doPost, fn = verdictConf), exactement comme la tablette. -->
 <style>
@@ -38,7 +39,7 @@ function fin(titre, texte, coul) {
   zone.innerHTML = `<h1 style="color:${coul}">${esc(titre)}</h1><p class="msg">${esc(texte)}</p><p class="doux">Tu peux fermer cette page.</p>`;
   setTimeout(() => { try { window.close(); } catch (e) { } }, 2500);
 }
-function erreur(t) { zone.innerHTML = `<h1 style="color:var(--rouge)">Oups</h1><p class="msg">${esc(t)}</p><p class="doux">Tu peux aussi répondre au courriel : BON, ou FAUX suivi de ce qui ne va pas.</p>`; }
+function erreur(t) { zone.innerHTML = `<h1 style="color:var(--rouge)">Oups</h1><p class="msg">${esc(t)}</p><p class="doux">Tu peux aussi répondre au courriel : OUI, ou NON suivi de ce qui ne va pas.</p>`; }
 async function envoyer(q, bouton) {
   if (bouton) bouton.disabled = true;
   try { const r = await api(q); if (!r.ok) { erreur(r.err || 'Erreur'); return; } fin('Merci', r.message, r.fait === 'Bon' ? 'var(--vert)' : 'var(--rouge)'); }
@@ -49,8 +50,29 @@ async function envoyer(q, bouton) {
   let i;
   try { i = await api({ action: 'info' }); } catch (e) { erreur('Pas de réponse du serveur : ' + e); return; }
   if (!i.ok) { erreur(i.err); return; }
-  const tete = `<h1>${esc(i.dossier)}</h1><p class="doux">${esc(i.fournisseur)} · le système dit : <b>${i.conforme ? 'Conforme' : esc(i.statut)}</b></p>`;
+  const tete = `<h1>${esc(i.dossier)}</h1><p class="doux">${esc(i.fournisseur)} · le système dit : <b>${i.conforme ? 'tout concorde' : (i.statut === 'Illisible' ? 'comparaison impossible' : 'point(s) à vérifier')}</b></p>`;
   if (i.deja) { zone.innerHTML = tete + `<p class="msg">Déjà répondu : <b>${esc(i.verdict)}</b> le ${esc(i.repondu)}${i.crm ? '<br>CRM : ' + esc(i.crm) : ''}</p><p class="doux">Tu peux fermer cette page.</p>`; return; }
+  const dateClaire = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); if (!m) return iso || 'non indiquée';
+    const d = new Date(+m[1], +m[2] - 1, +m[3]); return d.toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); };
+  if (V === 'oui') {
+    zone.innerHTML = tete + `<p>Livraison annoncée : <b>${esc(dateClaire(i.livraison))}</b></p>` +
+      (i.conforme ? '' : `<p class="doux">Le système avait signalé un point à vérifier. Pourquoi est-ce correct quand même ? <i>(facultatif, ça aide le système à apprendre)</i></p><textarea id="c" placeholder="ex. : BL veut dire Black chez Sunspace"></textarea>`) +
+      `<p><button class="vert" id="b">✅ Oui, inscrire au CRM</button></p>`;
+    document.getElementById('b').onclick = e => envoyer({ action: 'oui', c: ((document.getElementById('c') || {}).value || '').trim() }, e.target);
+    return;
+  }
+  if (V === 'non') {
+    zone.innerHTML = tete + `<p><b>Qu'est-ce qui ne va pas ?</b> (obligatoire)</p>
+       <textarea id="c" placeholder="ex. : la couleur confirmée est beige, on a commandé gris"></textarea>
+       <p class="doux">Rien ne sera inscrit au CRM.</p>
+       <p><button class="rouge" id="b">Envoyer</button></p>`;
+    const c = document.getElementById('c'); c.focus();
+    document.getElementById('b').onclick = e => {
+      if (c.value.trim().length < 3) { c.style.borderColor = 'var(--rouge)'; c.focus(); return; }
+      envoyer({ action: 'non', c: c.value.trim() }, e.target);
+    };
+    return;
+  }
   if (V === 'bon' && !i.conforme) { zone.innerHTML = tete + '<p class="doux">Enregistrement…</p>'; envoyer({ action: 'bon' }); return; }
   if (V === 'bon') {
     zone.innerHTML = tete + `<p>Date de confirmation : <b>${esc(i.dateConf)}</b><br>Livraison annoncée : <b>${esc(i.livraison || 'non indiquée')}</b></p>
