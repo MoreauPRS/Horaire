@@ -281,7 +281,7 @@ table.tb{width:100%;border-collapse:collapse;font-size:15px}
   </div>
   <main id="semaines" style="display:grid;gap:18px"><div class="charge">Chargement…</div></main>
   </div>
-  <footer>Touchez une job pour voir l’adresse, l’itinéraire et les documents. L’horaire se met à jour tout seul toutes les 5 minutes. <span style="opacity:.7">Version du 5 déc. (v15 : réceptions — colis en trop, nouveau fournisseur, 2e lecture, dossier probable).</span></footer>
+  <footer>Touchez une job pour voir l’adresse, l’itinéraire et les documents. L’horaire se met à jour tout seul toutes les 5 minutes. <span style="opacity:.7">Version du 9 déc. (v16 : réceptions — chiffre écrit sans mini-photo, « Voir le bon » au-dessus de « J’ai relu le bon »).</span></footer>
 </div>
 
 <dialog id="fiche" aria-labelledby="ficheTitre"></dialog>
@@ -1516,7 +1516,8 @@ const PROFILS={
     const m=t.match(/\d+/);if(m)return +m[0];
     return /[a-zà-ÿ]/i.test(t)?1:null};
   const entier=t=>{const m=String(t==null?'':t).match(/\d+/g);return m?+m[m.length-1]:null};
-  let BON_VU=false,CTL_REC=null; // le bon original a-t-il été ouvert (référence obligatoire en cas d'écart)
+  let BON_VU=false,CTL_REC=null;const MINI_PHOTOS=false; // v16 : false = pas de mini-photo de l’écriture, seulement le chiffre (true = remettre les photos)
+  // le bon original a-t-il été ouvert (référence obligatoire en cas d'écart)
   let CUEIL=null; // photo de cueillette déjà mise en page (JPEG base64)
   let TROP=[]; // v14 : colis arrivés qui ne sont pas dans la liste lue {desc, qte, ligne}
   const baseEnv=envoyerEnFond;
@@ -1645,13 +1646,13 @@ const PROFILS={
       css.textContent=`#recT{width:100%;border-collapse:collapse}#recT th{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);text-align:left;padding:8px 10px;background:var(--soft,#f5f7f9);border-bottom:1px solid var(--line)}
       #recT td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}#recT tr.sec td{background:var(--soft,#f5f7f9);font-weight:700;font-size:13px;text-align:center;padding:6px}
       #recT .det{font-size:12px;color:var(--muted);margin-top:2px}#recT .qte{font-weight:700;text-align:center;width:70px}
-      #recT .hand{font-family:"Bradley Hand","Segoe Print","Comic Sans MS",cursive;font-size:21px;color:#1d3f8f;border:1.5px dashed var(--line);border-radius:8px;background:var(--soft,#f5f7f9);padding:3px 10px;width:100%;min-width:90px}
+      #recT .hand{font-family:"Bradley Hand","Segoe Print","Comic Sans MS",cursive;font-size:28px;font-weight:700;text-align:center;color:#1d3f8f;border:1.5px dashed var(--line);border-radius:8px;background:var(--soft,#f5f7f9);padding:3px 10px;width:100%;min-width:90px}
       #recT .rq{display:inline-block;min-width:34px;text-align:center;font-size:22px;font-weight:700}#recT .btn{min-width:46px;padding:6px 10px;font-size:20px}
       #recT img,#recT canvas.cap{display:block;max-width:210px;height:auto;margin-top:4px;background:#fff;border:1px solid var(--line);border-radius:6px}
       .totg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;padding:12px 0}.totg>div{background:var(--soft,#f5f7f9);border-radius:10px;padding:8px 12px}.totg small{display:block;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}.totg b{font-size:22px}`;
       dlg.appendChild(css);
       const T=document.createElement('table');T.id='recT';
-      T.innerHTML='<thead><tr><th>Item</th><th>Ordered</th><th>Shipped (écrit + photo)</th><th>Received (compté)</th></tr></thead><tbody></tbody>';
+      T.innerHTML='<thead><tr><th>Item</th><th>Ordered</th><th>Shipped (écrit)</th><th>Received (compté)</th></tr></thead><tbody></tbody>';
       zT.appendChild(T);
       const recu={},compte={},ecrit={},aff={};
       const attendu=ci=>{const co=r.colis[ci],q=(co.qte==null||isNaN(+co.qte))?null:+co.qte,e=ecrit[ci];
@@ -1665,7 +1666,7 @@ const PROFILS={
         const tr=document.createElement('tr');
         const det=co.details||co.contenu||'';
         tr.innerHTML=`<td>${esc(co.desc)}<div class="det">${esc(det)}</div></td><td class="qte">${co.qte==null?'?':esc(co.qte)}</td>
-          <td style="min-width:200px"><input class="hand" value="${esc(co.expedie||'')}" aria-label="Texte écrit à la main (corrigeable)"><div class="img">${r.pdf?(co.zone?'<small style="color:var(--muted)">…</small>':'<small style="color:#e67e22">pas de capture : touchez « Voir le bon »</small>'):''}</div></td>
+          <td style="min-width:200px"><input class="hand" value="${esc(co.expedie||'')}" aria-label="Texte écrit à la main (corrigeable)"><div class="img">${(r.pdf&&MINI_PHOTOS)?(co.zone?'<small style="color:var(--muted)">…</small>':'<small style="color:#e67e22">pas de capture : touchez « Voir le bon »</small>'):''}</div></td>
           <td class="c4"></td>`;
         T.tBodies[0].appendChild(tr);
         const td=tr.querySelector('.c4');
@@ -1691,7 +1692,7 @@ const PROFILS={
       if(r.pdf){
         const bv=document.createElement('button');bv.type='button';bv.className='btn';bv.textContent='Voir le bon';bv.style.margin='8px 0';
         zT.insertBefore(bv,T);bv.onclick=()=>voirBon(r);
-        pdfDe(r).then(doc=>{
+        if(MINI_PHOTOS)pdfDe(r).then(doc=>{
           cks.forEach((ck,k)=>{const co=r.colis[+ck.dataset.c];if(!co.zone)return;
             const cell=T.querySelectorAll('tr:not(.sec)')[k+1]&&T.querySelectorAll('tbody tr:not(.sec)')[k].querySelector('.img');if(!cell)return;
             decouper(doc,co.zone).then(cv=>{cell.innerHTML='';cv.className='cap';cell.appendChild(cv);cv.onclick=()=>voirBon(r,co.zone.p)})
@@ -1717,6 +1718,7 @@ const PROFILS={
         const lab=document.createElement('label');lab.style.cssText='display:flex;gap:10px;align-items:center;font-weight:600;margin-bottom:10px';
         lab.innerHTML='<input type="checkbox" id="recRelu" style="width:28px;height:28px"> J’ai relu le bon : le total concorde';
         z.insertBefore(lab,z.firstChild);lab.querySelector('input').onchange=()=>ctl();
+        if(r.pdf){const bv2=document.createElement('button');bv2.type='button';bv2.className='btn';bv2.textContent='📄 Voir le bon';bv2.style.cssText='display:block;margin:0 0 10px;font-size:18px;padding:10px 18px';bv2.onclick=()=>voirBon(r);z.insertBefore(bv2,lab)}
         const cb=document.getElementById('recCtl');if(cb){cb.className='';cb.style.cssText='display:grid;gap:4px;font-size:15px;margin:0 0 12px';lab.insertAdjacentElement('afterend',cb)}
       }
       function maj(){const e=document.getElementById('recTotRecu');if(e)e.textContent=Object.keys(recu).reduce((n,k)=>n+(compte[k]?recu[k]:0),0)+TROP.reduce((n,x)=>n+(x.qte||0),0);ctl()}
