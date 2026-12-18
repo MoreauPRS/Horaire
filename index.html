@@ -57,7 +57,7 @@ h1{font-family:var(--display);font-weight:700;font-size:clamp(30px,5vw,44px);let
 .jh.off{background:var(--soft)}
 .eqlab{grid-column:1;font-family:var(--display);font-weight:700;font-size:18px;padding:0 10px;display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);min-height:64px}
 .eqlab i{width:6px;align-self:stretch;margin:10px 0;border-radius:3px}
-/* 18 déc. 2026 : nom de l'équipe (champ Installateurs de la fiche Équipe) écrit sous la lettre */
+/* 18 déc. 2026 : nom de l'équipe (champ Installateurs de la fiche Équipe) écrit une seule fois, sous « Équipe X » dans les boutons du haut */
 .eqt{display:inline-flex;flex-direction:column;line-height:1.05;min-width:0}
 .eqt small{font-family:var(--body);font-size:11.5px;font-weight:500;letter-spacing:0;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px}
 .cell{border-top:1px solid var(--line);border-left:1px solid var(--line);min-height:64px}
@@ -458,7 +458,7 @@ function rendre(){
     jours.forEach((j,i)=>{const h=document.createElement('div');h.className='jh'+(j===today?' auj':'')+(ouvrable(j)?'':' off');h.style.gridColumn=`${2+i*2} / span 2`;h.innerHTML=`${JR[i]}<b>${dd(j).getUTCDate()}</b>`;g.appendChild(h)});
     lignes.forEach((e,r)=>{
       const row=r+2;
-      const lab=document.createElement('div');lab.className='eqlab';lab.style.gridRow=row;lab.innerHTML=`<i style="background:var(--${e})"></i><span class="eqt">${e}${instEq(e)?`<small>${esc(instEq(e))}</small>`:''}</span>`;g.appendChild(lab);
+      const lab=document.createElement('div');lab.className='eqlab';lab.style.gridRow=row;lab.innerHTML=`<i style="background:var(--${e})"></i>${e}`;g.appendChild(lab);
       jours.forEach((j,i)=>{const st=actif(e,j);['am','pm'].forEach((h,k)=>{const c=document.createElement('div');c.className='cell '+h+(st!=='on'?' '+st:'');c.style.gridRow=row;c.style.gridColumn=2+i*2+k;g.appendChild(c)})});
       jours.forEach((j,i)=>{if(actif(e,j)==='res'){const l=document.createElement('div');l.className='lbl';l.style.gridRow=row;l.style.gridColumn=`${2+i*2} / span 2`;l.textContent='Réserve';g.appendChild(l)}});
       const idx=s=>{const i=jours.indexOf(s.slice(0,10));return i<0?-1:i*2+(s.endsWith('pm')?1:0)};
