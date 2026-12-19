@@ -1,7 +1,7 @@
 // Service worker : requis pour l'installation, et garde en mémoire les pages de la même adresse (index.html, mesures.html, config.js, icônes)
 // pour qu'elles s'ouvrent sans réseau. Réseau d'abord : on a toujours la dernière version quand la connexion existe.
 // Les données (appels vers le script Google) ne passent jamais par ici : seules les requêtes GET de la même adresse sont gardées.
-const CACHE = 'horaire-pages-v2';
+const CACHE = 'horaire-pages-v3';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())

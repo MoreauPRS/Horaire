@@ -265,18 +265,59 @@ ol.howto{margin:8px 0 0;padding-left:22px;display:flex;flex-direction:column;gap
 .copybox{width:100%;min-height:180px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
 .note{margin-top:12px;padding:10px 12px;border-radius:8px;background:var(--surface-2);color:var(--muted);font-size:14px}
 
+.tgrid{position:relative;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);overflow:hidden}
+.ttag{position:absolute;transform:translate(-50%,-50%);min-height:36px;min-width:36px;padding:0 10px;border-radius:999px;border:2px solid var(--wall);background:var(--surface);font-family:var(--font-display);font-weight:600;font-size:15px;color:var(--ink);cursor:pointer;white-space:nowrap}
+.ttag.ok{border-color:var(--good);color:var(--good)}
+.ttag.on{border-color:var(--accent);background:var(--accent);color:var(--accent-ink);box-shadow:0 0 0 5px var(--accent-soft)}
+@media (max-width:560px){.ttag{min-height:28px;min-width:28px;padding:0 6px;font-size:13px}}
+.tval{display:flex;flex-direction:column;gap:12px;border:2px solid var(--accent);border-radius:var(--r);padding:14px;background:var(--surface)}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--surface);padding:12px 18px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;max-width:calc(100% - 32px);text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
 
+<style>
+.home{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto}
+.home-in{max-width:640px;margin:0 auto;display:grid;gap:16px;padding:28px 16px 40px}
+.home h1{margin:0;font-family:var(--font-display)}
+.home .panel h2{margin:0 0 12px}
+.home .panel label{display:grid;gap:6px;margin-bottom:12px;font-weight:600}
+.sofld{display:flex;align-items:center;gap:8px}
+.sofld b{font-size:20px;font-family:var(--font-display)}
+.sofld input{max-width:10em;font-size:20px;letter-spacing:.08em}
+.sofld input.bad{border-color:var(--bad);box-shadow:0 0 0 2px var(--bad-soft,rgba(196,37,37,.15))}
+.soerr{display:block;color:var(--bad);font-weight:600;min-height:1.2em}
+.hlist{display:grid;gap:8px;margin-top:12px}
+.hrow{display:flex;gap:8px;align-items:stretch}
+.hrow .btn.open{flex:1;justify-content:flex-start;text-align:left;flex-direction:column;align-items:flex-start;padding:8px 14px;gap:2px}
+.hrow .btn.open small{font-weight:400;color:var(--muted)}
+</style>
+<div class="home" id="home" hidden><div class="home-in">
+  <h1>Relevé de mesures</h1>
+  <div class="panel">
+    <h2>Nouveau projet</h2>
+    <label>No projet<span class="sofld"><b>SO</b><input class="txt" id="h-new" inputmode="numeric" placeholder="12345" autocomplete="off"></span></label>
+    <label>Client<input class="txt" id="h-client" autocomplete="off"></label>
+    <button type="button" class="btn primary big" id="h-create">Créer le projet</button>
+    <small class="soerr" id="h-newErr"></small>
+  </div>
+  <div class="panel">
+    <h2>Ouvrir un projet</h2>
+    <label>No projet<span class="sofld"><b>SO</b><input class="txt" id="h-open" inputmode="numeric" placeholder="12345" autocomplete="off"></span></label>
+    <button type="button" class="btn big" id="h-openBtn">Ouvrir</button>
+    <small class="soerr" id="h-openErr"></small>
+    <div class="hlist" id="h-list"></div>
+  </div>
+  <button type="button" class="btn ghost" id="h-example">Voir l'exemple</button>
+</div></div>
 <header class="top">
   <div class="wrap">
     <div class="brand">
-      <a id="retourHoraire" href="index.html" style="align-self:center;padding:8px 12px;border:1px solid #888;border-radius:8px;text-decoration:none;color:inherit;font-size:15px;white-space:nowrap">← Horaire</a>
+      <a id="retourHoraire" href="index.html" hidden style="align-self:center;padding:8px 12px;border:1px solid #888;border-radius:8px;text-decoration:none;color:inherit;font-size:15px;white-space:nowrap">← Horaire</a>
       <h1>Relevé de mesures</h1>
       <span class="proj" id="hdrProj"></span>
       <span class="badge" id="hdrBadge" hidden>Exemple</span>
+      <button type="button" class="btn small ghost" id="hdrHome">Projets</button>
       <span class="hint num" id="saveInd" aria-live="polite" style="white-space:nowrap"></span>
     </div>
     <nav class="tabs" aria-label="Étapes">
@@ -295,7 +336,7 @@ ol.howto{margin:8px 0 0;padding-left:22px;display:flex;flex-direction:column;gap
       <h2>Projet</h2>
       <div class="form">
         <label>Client<input class="txt" id="p-client" autocomplete="off"></label>
-        <label>No projet<input class="txt" id="p-soumission" autocomplete="off"></label>
+        <label>No projet (obligatoire)<span class="sofld"><b>SO</b><input class="txt" id="p-soumission" inputmode="numeric" placeholder="12345" autocomplete="off"></span><small class="soerr" id="soErr"></small></label>
         <label class="full">Adresse du chantier<input class="txt" id="p-adresse" autocomplete="off"></label>
         <label>Date du relevé<input class="txt" id="p-date" type="date"></label>
         <label>Mesureur<input class="txt" id="p-mesureur" autocomplete="off"></label>
@@ -304,10 +345,11 @@ ol.howto{margin:8px 0 0;padding-left:22px;display:flex;flex-direction:column;gap
     <div class="panel sect" id="projType"></div>
     <div class="panel sect">
       <h2>Murs de la galerie</h2>
-      <p class="hint" style="margin:0">Une ouverture, c'est l'espace entre deux colonnes existantes. Exemple : une colonne au coin et une colonne intermédiaire avant le mur donnent 2 ouvertures sur ce mur. Deux ouvertures indépendantes sur un même mur (une à gauche, l'autre à droite) : touche « Séparées » entre les deux. Pour mesurer seulement deux murs opposés (ex. gauche et droite, sans le devant) : choisis le gabarit « 2 murs opposés » ou mets 0 ouverture sur le mur du devant.</p>
+      <p class="hint" style="margin:0">Une ouverture, c'est l'espace entre deux colonnes existantes. Exemple : une colonne au coin et une colonne intermédiaire avant le mur donnent 2 ouvertures sur ce mur.</p>
+      <div id="traceBox" class="sect" style="margin:0"></div>
       <div class="faces" id="faceList"></div>
       <div class="plan" id="projPlan" style="border:1px solid var(--line);border-radius:var(--r);padding:10px;background:var(--surface)"></div>
-      <p class="hint" style="margin:0">Vue de haut, la maison en haut. Les murs s'enchaînent dans l'ordre à partir de la maison ; le dernier s'arrête à la maison ou au premier mur qu'il rencontre.</p>
+      <p class="hint" id="planHint" style="margin:0">Vue de haut, la maison en haut. Les murs s'enchaînent dans l'ordre à partir de la maison ; le dernier s'arrête à la maison ou au premier mur qu'il rencontre.</p>
       <div class="row"><button type="button" class="btn" id="addFace">+ Ajouter un mur</button><button type="button" class="btn primary big" id="goMesure">Commencer la mesure</button></div>
     </div>
   </section>
@@ -343,10 +385,11 @@ ol.howto{margin:8px 0 0;padding-left:22px;display:flex;flex-direction:column;gap
       <button type="button" class="btn primary" id="copyBon">Copier le bon Sunspace</button>
       <button type="button" class="btn" id="copyCut">Copier la liste de débit</button>
       <button type="button" class="btn" id="copyCsv">Copier pour Excel</button>
-      <button type="button" class="btn primary" id="envProd">Envoyer les moulures en production</button>
       <button type="button" class="btn" disabled title="Disponible dans la version installée">Imprimer / PDF</button>
-      <button type="button" class="btn" disabled title="Disponible dans la version installée">Envoyer dans Zoho</button>
+      <button type="button" class="btn primary" id="sendOffice">Envoyer au bureau</button>
+      <button type="button" class="btn primary" id="envProd">Envoyer les moulures en production</button>
     </div>
+    <p class="hint" id="sendStatus" style="margin:10px 0 0"></p>
     <div class="panel sect" id="envPanel" hidden style="margin-top:14px">
       <h2>Envoyer les moulures en production</h2>
       <p class="hint" style="margin:0" id="envResume"></p>
@@ -375,6 +418,26 @@ ol.howto{margin:8px 0 0;padding-left:22px;display:flex;flex-direction:column;gap
       </div>
     </div>
     <div class="panel sect">
+      <h2>Envoi au bureau</h2>
+      <p class="hint" style="margin:0 0 10px">Entre la clé d'envoi une fois par appareil (l'adresse est déjà réglée). Le relevé va dans le dossier « Mesures et notes » du WorkDrive (trouvé par le SO dans le CRM), et Simon reçoit un courriel avec le lien.</p>
+      <div class="form">
+        <label class="full">Adresse du script d'envoi<input class="txt" id="s-sendUrl" autocomplete="off" placeholder="https://…catalystserverless.com/server/releve_envoi/"></label>
+        <label>Clé d'envoi<input class="txt" id="s-sendKey" autocomplete="off"></label>
+      </div>
+      <div class="row" style="margin-top:10px"><button type="button" class="btn small" id="s-sendTest">Tester la connexion</button><span class="hint" id="s-sendTestRes"></span></div>
+    </div>
+    <div class="panel sect">
+      <h2>Copies de sécurité</h2>
+      <p class="hint" style="margin:0">Le relevé est enregistré dans la tablette à chaque mesure, même sans réseau, et recopié dans une deuxième mémoire (les 10 dernières copies). Exporte un fichier avant de vider les données du navigateur ou de changer de tablette.</p>
+      <div class="row">
+        <button type="button" class="btn" id="bkExport">Exporter une copie (fichier)</button>
+        <button type="button" class="btn" id="bkImportBtn">Restaurer un fichier</button>
+        <button type="button" class="btn" id="bkLast">Restaurer la dernière copie de sécurité</button>
+        <input type="file" id="bkFile" accept=".json,application/json" hidden>
+      </div>
+      <div class="msgs" id="bkMsg" aria-live="polite"></div>
+    </div>
+    <div class="panel sect">
       <h2>Constantes de préparation (pouces)</h2>
       <p class="hint" style="margin:0">Accepte 1 9/16, 1-9/16 ou 1,5625.</p>
       <div class="form" id="constForm"></div>
@@ -391,20 +454,9 @@ ol.howto{margin:8px 0 0;padding-left:22px;display:flex;flex-direction:column;gap
       </ol>
     </div>
     <div class="panel sect">
-      <h2>Copies de sécurité</h2>
-      <p class="hint" style="margin:0">Le relevé est enregistré dans la tablette à chaque mesure, même sans réseau, et recopié dans une deuxième mémoire (les 10 dernières copies). Exporte un fichier avant de vider les données du navigateur ou de changer de tablette.</p>
-      <div class="row">
-        <button type="button" class="btn" id="bkExport">Exporter une copie (fichier)</button>
-        <button type="button" class="btn" id="bkImportBtn">Restaurer un fichier</button>
-        <button type="button" class="btn" id="bkLast">Restaurer la dernière copie de sécurité</button>
-        <input type="file" id="bkFile" accept=".json,application/json" hidden>
-      </div>
-      <div class="msgs" id="bkMsg" aria-live="polite"></div>
-    </div>
-    <div class="panel sect">
       <h2>Recommencer</h2>
       <div class="row">
-        <button type="button" class="btn danger" id="resetBlank">Nouveau projet vide</button>
+        <button type="button" class="btn" id="resetBlank">Accueil : nouveau / ouvrir</button>
         <button type="button" class="btn" id="resetExample">Recharger l'exemple</button>
       </div>
     </div>
@@ -534,8 +586,17 @@ function geo(S,o){
     g.Wt+=s.gain; g.Wm+=s.gain; g.Wb+=s.gain; g.siding=(g.siding||0)+s.gain; g.msgs.push({lvl:'info', t:'Revêtement de la maison coupé '+a[1]+' : le mur s\'allonge de '+inch(s.gain)+'. Prévoir pliage J.'}); });
   var cwL=sd.L.t==='coin'&&sd.L.ck!=='int'?2:0, cwR=sd.R.t==='coin'&&sd.R.ck!=='int'?2:0;
   if(cwL||cwR){ g.Wt-=cwL+cwR; g.Wm-=cwL+cwR; g.Wb-=cwL+cwR; g.coinWall={L:cwL,R:cwR}; }
+  /* Mesure prise avant le capage : on retire l'épaisseur du capage sur chaque côté en lip (colonnes) et en haut si le haut est en lip */
+  g.capW=0; g.capH=0;
+  var cp=+S.settings.cap||0, op0=o.opts||{};
+  if(S.project.capAvant && cp>0 && !CN){
+    var cL=(op0.lip||!op0.mL)&&sd.L.t==='col', cR=(op0.lip||!op0.mR)&&sd.R.t==='col', cT=!!(op0.lip||!op0.mTop);
+    g.capW=cp*((cL?1:0)+(cR?1:0)); g.capH=cT?cp:0;
+    if(g.capW){ g.Wt-=g.capW; g.Wm-=g.capW; g.Wb-=g.capW; }
+    if(g.capW||g.capH) g.msgs.push({lvl:'info', t:'Mesure prise avant le capage : '+(g.capW?inch(g.capW)+' retiré de la largeur ('+[cL?'colonne gauche':'',cR?'colonne droite':''].filter(Boolean).join(', ')+')':'')+(g.capW&&g.capH?' et ':'')+(g.capH?inch(g.capH)+' retiré de la hauteur (poutre)':'')+'.'});
+  }
   g.Wmin=Math.min(g.Wt,g.Wm,g.Wb); g.Wmax=Math.max(g.Wt,g.Wm,g.Wb);
-  g.HL=I(3); g.HR=I(4);
+  g.HL=I(3)-g.capH; g.HR=I(4)-g.capH;
   g.zfL=-I(5); g.zfR=-I(6); g.zbL=g.zfL+g.HL; g.zbR=g.zfR+g.HR;
   var worst=bad?2:0; if(g.colMissing) worst=2;
   var add=function(l,t){ g.msgs.push({lvl:l,t:t}); if(l==='err') worst=2; else if(l==='warn') worst=Math.max(worst,1); };
@@ -551,7 +612,7 @@ function geo(S,o){
     if(hasPL) g.plL = I(7)-I(8); if(hasPR) g.plR = I(9)-I(10);
     /* contrôle croisé : (largeur − aplombs) doit donner le même écart entre les lignes laser en haut et en bas */
     /* une seule ligne laser verticale : gauche + droite = largeur, en haut et en bas */
-    if(hasPL&&hasPR){ var eT=g.Wt-I(7)-I(9), eB=g.Wb-I(8)-I(10), lim=Math.max(tol,0.125);
+    if(hasPL&&hasPR){ var eT=g.Wt+g.capW-I(7)-I(9), eB=g.Wb+g.capW-I(8)-I(10), lim=Math.max(tol,0.125);
       if(Math.abs(eT)>lim || Math.abs(eB)>lim) add('err','Aplombs : gauche + droite ne donne pas la largeur'+(Math.abs(eT)>lim?' en haut ('+inch(I(7)+I(9))+' au lieu de '+inch(g.Wt)+', écart '+inch(Math.abs(eT))+')':'')+(Math.abs(eT)>lim&&Math.abs(eB)>lim?' ni':'')+(Math.abs(eB)>lim?' en bas ('+inch(I(8)+I(10))+' au lieu de '+inch(g.Wb)+', écart '+inch(Math.abs(eB))+')':'')+'. Remesure depuis la même ligne laser des deux côtés, ou vérifie la largeur.'); }
     var pl=function(x,side,H){ var mmm = Math.abs(x)*IN/(H*IN/1000); return 'Colonne '+side+' : '+inch(Math.abs(x))+' sur la hauteur ('+fmtN(mmm,1)+' mm/m), le haut '+(x>0?'s\'éloigne de':'rentre dans')+' l\'ouverture.'; };
     if(hasPL && Math.abs(g.plL)>=1/16) add(Math.abs(g.plL)>0.5?'warn':'info', pl(g.plL,'gauche',g.HL));
@@ -711,13 +772,14 @@ function layoutH(S,o,g,k,msg){
 function computeAll(S){
   var k=K(S), out={}, ids=allIds(S), pre={};
   ids.forEach(function(id){
-    var o0=S.openings[id]; if(o0){ o0.mode='projet'; o0.serie=null; ['lip','mTop','mL','mR','bottom','muret','muretH'].forEach(function(kk){ if(S.project.prep[kk]!==undefined) o0.opts[kk]=S.project.prep[kk]; }); if(o0.muretOwn>0 && S.project.prep.muret && S.project.prep.muret!=='none') o0.opts.muretH=o0.muretOwn; }
+    var o0=S.openings[id]; if(o0){ o0.mode='projet'; o0.serie=null; ['lip','mTop','mL','mR','bottom','bMoul','muret','muretH'].forEach(function(kk){ if(S.project.prep[kk]!==undefined) o0.opts[kk]=S.project.prep[kk]; }); }
     var o=S.openings[id]; o._sd=sideInfo(S,id); o._fid=faceOf(id); var g=geo(S,o), r={id:id, geo:g, mode:effMode(S,o), msgs:[], items:[], pitems:[], pointe:null, cut:[], foam:[], walls:null};
     out[id]=r;
     if(!g.complete) return;
     if(r.mode==='murs'){ wallCalc(S,o,g,r,k); return; }
     var msg=function(l,t,x){ var m={lvl:l,t:t}; if(x) for(var q in x) m[q]=x[q]; r.msgs.push(m); };
-    var op=o.opts; if(op.lip){ op.mTop=op.mL=op.mR=false; } else if(op.mTop||op.mL||op.mR){ op.bottom=true; }
+    var op=o.opts; op.bMoul = !op.lip && !!op.bMoul && (op.muret==='none'||op.muret==='exist');
+    if(op.lip){ op.mTop=op.mL=op.mR=false; } else if(op.bMoul){ op.bottom=false; } else if(op.mTop||op.mL||op.mR){ op.bottom=true; }
     /* ouverture changée à la main : on le dit clairement */
     var pp=S.project.prep, mtxt=function(x){ var a=[]; if(x.mTop) a.push('haut'); if(x.mL) a.push('gauche'); if(x.mR) a.push('droite'); return a.length?a.join(', '):'aucune'; };
     if(!!pp.lip !== !!op.lip) msg('warn', pp.lip ? 'Préparation différente du projet : le projet est en lip partout (aucune moulure), mais cette ouverture a des moulures ('+mtxt(op)+').' : 'Préparation différente du projet : cette ouverture est en lip partout (aucune moulure), alors que le projet a des moulures ('+mtxt(pp)+').');
@@ -735,6 +797,11 @@ function computeAll(S){
     var fillMin = op.bottom || op.muret==='foam' ? Math.max(zl + bt + N, zh + bt + k.fill) : zh + k.marg;
     var prodMuret = (op.muret==='v200'||op.muret==='g300') ? (+op.muretH + k.box) : 0;
     if(prodMuret && !op.bottom) fillMin = zh + k.marg;
+    /* Muret existant : la hauteur est mesurée sur le muret, le bottom track s'y pose directement (pas de filler minimum) */
+    if(op.muret==='exist') fillMin = zh + (op.bottom ? bt : op.bMoul ? 0 : k.marg);
+    /* Moulure en bas (sans bottom track) : moulure double U posée au plancher, comme celle du haut (minimum au point le plus haut) */
+    if(op.bMoul){ fillMin = zh + k.mMin;
+      if(r.hasWin && zh-zl > k.mMax-k.mMin+1e-6) msg('err','Moulure en bas : le plancher a une pente de '+inch(zh-zl)+' sous les fenêtres, la moulure ne reprend que '+inch(k.mMax-k.mMin)+'. Remets le bottom track avec un filler ou un muret.'); }
     var ptops=[]; L.cells.forEach(function(c){ if(c.kind==='door' && c.prod.t==='patio' && !(c.prod.custom==='h'||c.prod.custom==='wh')){ var a=zf(g,c.x0), b=zf(g,c.x1); ptops.push(Math.max(a,b)+(Math.abs(a-b)>k.corr?k.corrEnd:0)+PATIO_H); } });
     pre[id] = {Ttop:Ttop, sill:fillMin+prodMuret, prodMuret:prodMuret, zh:zh, zl:zl, hasWin:r.hasWin, ptops:ptops};
   });
@@ -764,7 +831,12 @@ function computeAll(S){
       r.alignBy=gBy[kk]; r.alignHead=gH[kk]; r.ownHead=p.head; r.msgs=base[id].slice(); r.items=[]; r.pitems=[]; r.pointe=null; r.cut=[]; r.foam=[]; r.dropWH=null;
       var WH = (r.hasWin && gH[kk]!=null && o.opts.mTop && !o.opts.lip) ? gH[kk] : p.head, SL = gS[kk]!=null ? gS[kk] : p.sill;
       if(drop[kk]!=null && r.hasWin) WH=Math.min(WH, drop[kk]);
+      /* Hauteur des fenêtres imposée pour tout le projet (Changer la hauteur) */
+      var hFix=+S.project.hFix||0; r.hFixOver=null;
+      if(hFix>0 && r.hasWin && S.project.align!=='aucun' && o.opts.mTop && !o.opts.lip){
+        if(SL+hFix > p.head+1e-6){ r.hFixOver=p.head-SL; WH=p.head; } else WH=SL+hFix; }
       finishWindows(S,o,g,r,k,p,WH,SL);
+      if(r.hFixOver!=null) r.msgs.unshift({lvl:'err', t:'Hauteur imposée de '+inch(hFix)+' trop haute pour cette ouverture : maximum '+inch(f16(r.hFixOver))+'. Baisse la hauteur dans Projet ou reviens en Auto.'});
     });
     if(!S.project.alignDrop || S.project.align==='aucun') break;
     var changed=false;
@@ -776,6 +848,21 @@ function computeAll(S){
     r.msgs=r.msgs.filter(function(m){ return !/^Tête abaissée de /.test(m.t) && m.act!=='alignDrop'; });
     r.msgs.unshift(src ? {lvl:'info', act:'alignDrop', t:'Tête baissée de '+inch(gH[kk]!=null?gH[kk]-r.lines.WH:dh)+' : l\'écart au-dessus était trop grand pour la moulure seule et trop petit pour un filler. Toutes les ouvertures '+grpTxt+' s\'alignent sur celle-ci.'}
       : {lvl:'info', t:'Tête abaissée de '+inch(dh)+' pour s\'aligner sur '+dropBy[kk]+', qui doit baisser sa tête.'}); });
+  /* Validation de la hauteur uniforme : si une ouverture perd trop de hauteur, on avertit (continuer ou changer la hauteur) */
+  out._hUni=[];
+  if(S.project.align!=='aucun'){
+    var hT=+S.settings.hEcart||1, grp={};
+    Object.keys(pre).forEach(function(id){ var r=out[id], p=pre[id]; if(!r.hasWin || !r.lines || !S.openings[id].opts.mTop || S.openings[id].opts.lip) return;
+      var kk=key(id), got=f16(r.lines.WH-r.lines.SL), own=p.head-p.sill, G=grp[kk]||(grp[kk]={hs:[], loss:[]});
+      G.hs.push(got); if(own-got > hT+1e-6) G.loss.push({id:id, own:f16(own), got:got}); });
+    Object.keys(grp).forEach(function(kk){ var G=grp[kk]; if(!G.loss.length) return;
+      var H=Math.min.apply(null,G.hs), okv=(S.project.hOk||{})[kk], fixed=+S.project.hFix>0, ok=(okv!=null && Math.abs(okv-H)<1/32) || fixed;
+      var where=S.project.align==='face'?'du mur':'du projet';
+      out._hUni.push({key:kk, H:H, ok:ok, fixed:fixed, list:G.loss.map(function(x){ return x.id+' (possible '+inch(x.own)+')'; })});
+      G.loss.forEach(function(x){ var r=out[x.id]; r.msgs=r.msgs.filter(function(m){ return !/^(Bas remonté de |Tête abaissée de )/.test(m.t); });
+        r.msgs.unshift(ok ? {lvl:'info', t:'Hauteur uniforme '+where+' '+(fixed?'imposée':'validée')+' : '+inch(H)+' (cette ouverture permettrait '+inch(x.own)+').'}
+          : {lvl:'warn', act:'hUni', key:kk, v:H, t:'Hauteur uniforme '+where+' : '+inch(H)+'. Cette ouverture permettrait '+inch(x.own)+', soit '+inch(f16(x.own-x.got))+' de plus (écart permis '+inch(hT)+'). Valide pour continuer avec '+inch(H)+', ou change la hauteur.'}); }); });
+  }
   return out;
 }
 function allIds(S){ var out=[]; S.project.faces.forEach(function(f){ for(var i=1;i<=f.n;i++) out.push(f.id+i); }); return out; }
@@ -813,7 +900,7 @@ function finishWindows(S,o,g,r,k,p,WH,SL){
     var gL=g.zbL-top, gR=g.zbR-top, gMax=Math.max(gL,gR), gMin=Math.min(gL,gR);
     if(gMax-gMin > k.marg) msg(gMax-gMin>0.25?'err':'warn','Lip en haut : la poutre varie de '+inch(gMax-gMin)+' sur l\'ouverture et il n\'y a que '+inch(k.marg)+' de jeu.');
     else if(gMax > k.marg+0.25) msg('warn','Jeu de '+inch(gMin)+' à '+inch(gMax)+' au-dessus du produit (lip) : ajoute un filler ou des moulures.');
-    if(!op.bottom && r.hasWin){ var fs=Math.abs(g.zfR-g.zfL); if(fs>k.marg) msg(fs>0.25?'err':'warn','Pas de bottom track : le plancher varie de '+inch(fs)+' sous les fenêtres et il n\'y a que '+inch(k.marg)+' de jeu en bas.'); }
+    if(!op.bottom && !op.bMoul && r.hasWin){ var fs=Math.abs(g.zfR-g.zfL); if(fs>k.marg) msg(fs>0.25?'err':'warn','Pas de bottom track : le plancher varie de '+inch(fs)+' sous les fenêtres et il n\'y a que '+inch(k.marg)+' de jeu en bas.'); }
   }
   /* portes, fillers verticaux et box montent toujours jusqu'à la moulure du haut */
   var topM = (op.mTop && r.top.type==='filler') ? hiMoul : top;
@@ -1035,6 +1122,15 @@ function cutList(S,o,g,r,k,fillTop){
     if(single){ if(segs[0].hasW) add('Moulure U','Haut n° 2 (largeur du haut − 5/8")',Wt-0.625,1,2,false,'',8,[shp('moul',rectP(0,W,zt2,zt2+TH),[0,1.1],punH(0,W,zt2+TH/2,true,true))]); }
     else segs.filter(function(s){ return s.hasW; }).forEach(function(s,i,arr){ var b=s.col1?W:s.b; add('Moulure U','Haut n° 2, morceau '+(i+1)+'/'+arr.length,segLen(s,Wt)-(s.col0?0.3125:0)-(s.col1?0.3125:0),1,(s.col0?1:0)+(s.col1?1:0),true,'',8,[shp('moul',rectP(s.a,b,zt2,zt2+TH),[0,1.1],punH(s.a,b,zt2+TH/2,s.col0,s.col1))]); });
   }
+  /* Moulure en bas (sans bottom track) : n° 1 au plancher partout sauf sous les portes, n° 2 sous chaque fenêtre */
+  if(op.bMoul && (hasWin||hasFill)){
+    var mr=[], st2=0; cells.forEach(function(c){ if(c.kind!=='door') return; if(c.x0-st2>0.5) mr.push({a:st2,b:c.x0,c0:st2<0.01,c1:false}); st2=c.x1; }); if(W-st2>0.5) mr.push({a:st2,b:W,c0:st2<0.01,c1:true});
+    mr.forEach(function(rn,i){ var full=rn.c0&&rn.c1, len=(rn.c1?Wb:rn.b)-rn.a-(full?0.125:0);
+      add('Moulure U', full?'Bas n° 1 au plancher (largeur du bas − 1/8")':'Bas n° 1 au plancher, morceau '+(i+1)+'/'+mr.length+' (pas sous les portes)', len,1,0,!full,'',9,[shp('moul',FL(rn.a,rn.c1?W:rn.b,0,TH),[0,-2.2])]); });
+    var one=single&&!hasDoor&&!hasFill, bw=[]; cells.forEach(function(c,ci){ if(c.kind!=='win') return; var c0=ci===0, c1=ci===cells.length-1; bw.push({a:c0?0:c.x0, b:c1?Wb:c.x1, c0:c0, c1:c1}); });
+    bw.forEach(function(rn,i){ var b=Math.min(rn.b,W);
+      add('Moulure U', one?'Bas n° 2 (largeur du bas − 5/8")':'Bas n° 2 sous la fenêtre, morceau '+(i+1)+'/'+bw.length, one?Wb-0.625:rn.b-rn.a-(rn.c0?0.3125:0)-(rn.c1?0.3125:0),1,(rn.c0?1:0)+(rn.c1?1:0),!one,'',9,[shp('moul',rectP(rn.a,b,fillTop-TH,fillTop),[0,-1.1],punH(rn.a,b,fillTop-TH/2,rn.c0,rn.c1))]); });
+  }
   var zL0=g.zfL+bt, zR0=g.zfR+bt;
   var sdC=o._sd||{L:{},R:{}};
   if(L.coinL||L.coinR){ [[L.coinL,'gauche',(sdC.L.ck==='int'?0:-2),1,g.HL,zL0],[L.coinR,'droite',W-1,W+(sdC.R.ck==='int'?0:2),g.HR,zR0]].forEach(function(a){ if(!a[0]) return;
@@ -1042,7 +1138,7 @@ function cutList(S,o,g,r,k,fillTop){
       if(op[a[1]==='gauche'?'mL':'mR']) add('Moulure U',(a[1]==='gauche'?'Gauche':'Droite')+', sur le coin Sunspace (hauteur '+a[1]+' − 3/4")',a[4]-0.75,1,1,false,'',a[1]==='gauche'?3:4,[shp('moul',rectP(a[1]==='gauche'?1:W-1-TH,a[1]==='gauche'?1+TH:W-1,a[5],a[5]+a[4]-0.75),[a[1]==='gauche'?-2.2:2.2,0],[[a[1]==='gauche'?1+TH/2:W-1-TH/2,a[5]+a[4]-0.75]])]); }); }
   if(op.mL && !L.coinL) add('Moulure U','Gauche n° 1 (hauteur gauche − 3/4")',g.HL-0.75,1,1,false,'',3,[shp('moul',rectP(0,TH,zL0,zL0+g.HL-0.75),[-2.2,0],[[TH/2,zL0+g.HL-0.75]])]);
   if(op.mR && !L.coinR) add('Moulure U','Droite n° 1 (hauteur droite − 3/4")',g.HR-0.75,1,1,false,'',4,[shp('moul',rectP(W-TH,W,zR0,zR0+g.HR-0.75),[2.2,0],[[W-TH/2,zR0+g.HR-0.75]])]);
-  if(op.bottom && (hasWin||hasFill)){
+  if(op.bottom && (hasWin||hasFill) && !(op.muret==='exist' && Math.abs(g.zfR-g.zfL)<=k.marg)){
     if(single && !hasDoor && !hasFill){
       add('Moulure U','Bas (largeur du bas − 5/8")',Wb-0.625,1,2,false,'',9,[shp('moul',rectP(0,W,fillTop-TH,fillTop),[0,-1.1],punH(0,W,fillTop-TH/2,true,true))]);
       var fl=Wb-0.75, hL=fillTop-zf(g,0)-k.bt, hR=fillTop-zf(g,W)-k.bt;
@@ -1077,7 +1173,7 @@ function cutList(S,o,g,r,k,fillTop){
     else add('Box 2"',vd,vl,1,0,false,'',5,[shp('box',rectP(b.x0,b.x1,z0,z0+vl),[0,0])]);
     if(op.bottom){ var sides=[]; cells.forEach(function(c){ if(c.kind!=='win') return; if(Math.abs(c.x1-b.x0)<0.01) sides.push('L'); if(Math.abs(c.x0-b.x1)<0.01) sides.push('R'); });
       var mh=fillTop-zf(g,xm), bl=mh-0.5-0.375;
-      if(sides.length) add('Moulure U','Côté du box n° '+(i+1)+' pour le filler (muret − 1/2" − 3/8")',bl,sides.length,1,false,'',6,sides.map(function(sd){ return small(sd==='L' ? shp('moul',rectP(b.x0-TH,b.x0,z0,z0+bl),[-0.7,-2.2],[[b.x0-TH/2,z0+bl]]) : shp('moul',rectP(b.x1,b.x1+TH,z0,z0+bl),[0.7,-2.2],[[b.x1+TH/2,z0+bl]])); })); }
+      if(sides.length && bl>0.5) add('Moulure U','Côté du box n° '+(i+1)+' pour le filler (muret − 1/2" − 3/8")',bl,sides.length,1,false,'',6,sides.map(function(sd){ return small(sd==='L' ? shp('moul',rectP(b.x0-TH,b.x0,z0,z0+bl),[-0.7,-2.2],[[b.x0-TH/2,z0+bl]]) : shp('moul',rectP(b.x1,b.x1+TH,z0,z0+bl),[0.7,-2.2],[[b.x1+TH/2,z0+bl]])); })); }
   });
   var cellAt=function(x,kind){ return cells.filter(function(c){ return c.kind===kind && Math.abs(c.x0-x)<0.01; })[0]; };
   cells.forEach(function(c,ci){ if(c.kind!=='door') return; var dit=itOf(c); if(!dit) return;
@@ -1085,7 +1181,7 @@ function cutList(S,o,g,r,k,fillTop){
       add('Moulure U','Côté '+a[2]+' de la porte, contre le filler vertical (hauteur de la porte)',dit.h,1,0,true,'',9.6,[shp('moul',rectP(a[1],a[1]+TH,dit.z,dit.z+dit.h),[a[3],0])]); }); });
   if(op.bottom && cells.length){
     [[cells[0],op.mL||L.coinL,'gauche',0,TH,-0.7],[cells[cells.length-1],op.mR||L.coinR,'droite',W-TH,W,0.7]].forEach(function(a){
-      if(a[1] || a[0].kind!=='win') return; var xc=(a[3]+a[4])/2, z0=zf(g,xc)+bt, bl=fillTop-zf(g,xc)-0.5-0.375;
+      if(a[1] || a[0].kind!=='win') return; var xc=(a[3]+a[4])/2, z0=zf(g,xc)+bt, bl=fillTop-zf(g,xc)-0.5-0.375; if(bl<=0.5) return;
       add('Moulure U','Côté du filler du bas contre la colonne '+a[2]+' (pas de moulure de côté : muret − 1/2" − 3/8")',bl,1,1,true,'',6,[small(shp('moul',rectP(a[3],a[4],z0,z0+bl),[a[5],-2.2],[[xc,z0+bl]]))]); });
   }
   r.items.forEach(function(it){
@@ -1335,16 +1431,17 @@ var VINYL = {'Clear':{fr:'Clair',fill:'#d3e6f5'}, 'Smoke Grey':{fr:'Gris fumé',
 var COINC='#5b6470', COINE='#1f2937', NCOLC='#d9c7a3', NCOLE='#8a6d3b', GLASS='#e3f1fb', FOAM='#efdca6', FOAMEDGE='#b49a52', ALU='#7fa8ef', MOULE='#2f5fb3', MHC='#2bb3a3', MHE='#0f766e', BOXC='#3aa363', BOXE='#1f6b3d', CCH='#a56be0', CCHE='#6a3aa3', BTC='#e05252', BTE='#9b2c2c', CORR='#9aa3ab', FRAMEC='#4b5563';
 /* Couleurs du bon de travail : bottom rouge, moulures bleues, box vert, C channel mauve, filler jaune */
 var SCREENS = ['Better Vue Insect','Tuff Screen'];
+window.API_URL=window.API_URL||'https://script.google.com/macros/s/AKfycbyoru1bznRE8UmgtP4dvYHFgs6vy8kYeaAHFAL6OYegWr0pa2thSl6flLu3ozcsly5Yog/exec';
 var KEY = 'releve-galerie-v4';
 var CONSTS = [
   ['mMin','Moulure du haut, minimum'],['mMax','Moulure, maximum de réglage'],['mNom','Moulure de côté, nominal'],
   ['bt','Bottom track, hauteur'],['fillMin','Filler foam, minimum'],['box','Box entre produits'],
   ['marg','Marge sans moulure (colonnes existantes)'],['corr','Pente sous porte avant correction'],['corrEnd','Correction de pente, bout mince'],['corrW','Correction de pente, largeur'],['dFill','Filler de porte, déduction (U 4 faces)'],
-  ['lipTol','Lip : jeu maximum par colonne'],['pMoul','Pointe : moulures accotées, déduction par côté']
+  ['lipTol','Lip : jeu maximum par colonne'],['pMoul','Pointe : moulures accotées, déduction par côté'],['cap','Capage : épaisseur par côté (mesure avant capage)'],['hEcart','Hauteur uniforme : écart permis avant avertissement']
 ];
 
-function defaultSettings(){ return {tol:6, units:'auto', sound:true, mMin:1.5625, mMax:2.5, mNom:2, bt:0.5, fillMin:3, box:2, marg:0.125, corr:0.25, corrEnd:0.125, corrW:3, dFill:0.5, lipTol:0.25, pMoul:1.625}; }
-function defaultPrep(){ return {lip:false, mTop:true, mL:true, mR:true, bottom:true, muret:'none', muretH:12, imposte:'none', impH:'auto'}; }
+function defaultSettings(){ return {tol:6, units:'auto', sound:true, mMin:1.5625, mMax:2.5, mNom:2, bt:0.5, fillMin:3, box:2, marg:0.125, corr:0.25, corrEnd:0.125, corrW:3, dFill:0.5, lipTol:0.25, pMoul:1.625, cap:0.125, hEcart:1}; }
+function defaultPrep(){ return {lip:false, mTop:true, mL:true, mR:true, bottom:true, bMoul:false, muret:'none', muretH:12, imposte:'none', impH:'auto'}; }
 function newPointe(){ return {on:false, type:'sunspace', mat:'v200', moul:true}; }
 function blankOpening(S){ return {v:new Array(NV).fill(null), pointe:newPointe(), obst:[], note:'', photos:[], mode:'projet', serie:null, opts:JSON.parse(JSON.stringify(S.project.prep)), prods:[newProd('v4t')], sel:0}; }
 function today(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
@@ -1368,23 +1465,40 @@ function exampleState(){
 function blankState(){ var s={example:false, project:baseProject(), openings:{}, active:null, field:0, view:'projet', settings:defaultSettings()}; ensureOpenings(s); return s; }
 
 var state, ver=0, cache=null, cacheVer=-1;
-function load(){
-  try{ var raw=localStorage.getItem(KEY); if(raw){ var s=JSON.parse(raw); if(s&&s.project&&s.openings&&s.project.faces){ s.settings=Object.assign(defaultSettings(),s.settings||{}); if(+s.settings.lipTol===0.125) s.settings.lipTol=0.25; renumWalls(s.project,true); s.project.prep=Object.assign(defaultPrep(),s.project.prep||{}); ensureOpenings(s); return s; } } }catch(e){}
-  return exampleState();
+function hydrate(raw){
+  try{ if(raw){ var s=JSON.parse(raw); if(s&&s.project&&s.openings&&s.project.faces){ s.settings=Object.assign(defaultSettings(),s.settings||{}); if(+s.settings.lipTol===0.125) s.settings.lipTol=0.25; renumWalls(s.project,true); s.project.prep=Object.assign(defaultPrep(),s.project.prep||{}); ensureOpenings(s); return s; } } }catch(e){}
+  return null;
 }
+function load(){ var s=null; try{ s=hydrate(localStorage.getItem(KEY)); }catch(e){} return s||exampleState(); }
+/* ---------- Projets enregistrés sur l'appareil, un par No SO ---------- */
+var LIB='releve-projets-v1', PFX='releve-proj-';
+function normSO(v){ var d=String(v==null?'':v).replace(/\D/g,''); return d.length===5?'SO'+d:null; }
+function soDigits(v){ return String(v==null?'':v).replace(/\D/g,'').slice(0,5); }
+function libGet(){ try{ return JSON.parse(localStorage.getItem(LIB))||{}; }catch(e){ return {}; } }
+function libSet(o){ try{ localStorage.setItem(LIB, JSON.stringify(o)); }catch(e){} }
+function liteJson(s){ var lite=JSON.parse(JSON.stringify(s)); Object.keys(lite.openings).forEach(function(k){ lite.openings[k].photos=[]; }); return JSON.stringify(lite); }
+function storeProject(s,json){
+  if(!s||s.example) return; var so=normSO(s.project.soumission); if(!so) return;
+  try{ localStorage.setItem(PFX+so, json||JSON.stringify(s)); }catch(e){ try{ localStorage.setItem(PFX+so, liteJson(s)); }catch(e2){} }
+  var lib=libGet(), p=s.project; var prev=lib[so]||{}; lib[so]={client:p.client||'', adresse:p.adresse||'', date:p.date||'', t:Date.now(), sent:prev.sent||0, folderUrl:prev.folderUrl||''}; libSet(lib); s._so=so;
+}
+function dropProject(so){ try{ localStorage.removeItem(PFX+so); }catch(e){} var lib=libGet(); delete lib[so]; libSet(lib); }
 var saveTimer=null, warnedQuota=false;
 function save(){
   ver++;
   clearTimeout(saveTimer);
   saveTimer=setTimeout(function(){
-    try{ localStorage.setItem(KEY, JSON.stringify(state)); }
-    catch(e){ try{ var lite=JSON.parse(JSON.stringify(state)); Object.keys(lite.openings).forEach(function(k){ lite.openings[k].photos=[]; }); localStorage.setItem(KEY, JSON.stringify(lite)); }catch(e2){}
+    var json=JSON.stringify(state);
+    storeProject(state,json);
+    try{ localStorage.setItem(KEY, json); }
+    catch(e){ try{ localStorage.setItem(KEY, liteJson(state)); }catch(e2){}
       if(!warnedQuota){ warnedQuota=true; toast('Mémoire pleine : les photos ne seront pas gardées après fermeture'); } }
     safeMirror(); markSaved();
   },250);
 }
 function R(){ if(cacheVer!==ver){ cache=computeAll(state); cacheVer=ver; } return cache; }
 state=load();
+if(!state.example && normSO(state.project.soumission)) storeProject(state);
 
 var $=function(id){ return document.getElementById(id); };
 function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
@@ -1414,35 +1528,38 @@ function faceLabel(fid){ var fs=state.project.faces, f=fs.filter(function(x){ret
 
 /* ---------- Navigation ---------- */
 function setView(v){
+  if(v!=='projet' && v!=='reglages' && !state.example && !normSO(state.project.soumission)){ if(v!==state.view||v==='mesure') toast('Entre le No projet SO (5 chiffres) avant de continuer'); v='projet'; }
   state.view=v; save();
   ['projet','mesure','pointes','commande','reglages'].forEach(function(n){ $('view-'+n).hidden=n!==v; var b=$('tab-'+n); if(n===v) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
   if(v==='projet') renderProjet();
   if(v==='mesure'){ if(!state.active || !state.openings[state.active]) state.active=allIds(state)[0]||null; renderPlan(); renderCard(false); requestWake(); }
   if(v==='pointes'){ if(!(state.pointes&&state.pointes.on)){ setView('projet'); return; } renderPointes(); }
-  if(v==='commande') renderCommande();
+  if(v==='commande'){ renderCommande(); var _so=normSO(state.project.soumission), _x=libGet()[_so]; setSendStatus(outGet()[_so]?'En attente d\'envoi… (part tout seul dès qu\'il y a du réseau)':(_x&&_x.sent?'Dernier envoi : '+esc(fmtDate(_x.sent))+(_x.folderUrl?' · <a href="'+esc(_x.folderUrl)+'" target="_blank" rel="noopener">Ouvrir le dossier</a>':''):'')); }
   if(v==='reglages') renderReglages();
   window.scrollTo(0,0);
 }
 document.querySelectorAll('.tabs button').forEach(function(b){ b.addEventListener('click', function(){ setView(b.dataset.view); }); });
 function updateTabs(){ var t=$('tab-pointes'); if(t) t.hidden=!(state.pointes&&state.pointes.on); }
-function renderHeader(){ updateTabs(); var p=state.project; $('hdrProj').textContent=[p.client,p.adresse].filter(Boolean).join(' · '); $('hdrBadge').hidden=!state.example; }
+function renderHeader(){ updateTabs(); var p=state.project; $('hdrProj').textContent=[state.example?'':normSO(p.soumission),p.client,p.adresse].filter(Boolean).join(' · '); $('hdrBadge').hidden=!state.example; }
 
 /* ---------- Projet ---------- */
 function chipGroup(label,key,opts,cur,cls){
   return '<div class="opt"><span class="label">'+label+'</span><div class="chips sm">'+opts.map(function(op){ var v=op[0]; return '<button type="button" class="chip" data-k="'+key+'" data-v="'+esc(v)+'" aria-pressed="'+(String(cur)===String(v))+'">'+esc(op[1])+'</button>'; }).join('')+'</div></div>';
 }
-function setPrep(pp,k,v){ pp[k]=v; if(k==='lip'){ if(v){ pp.mTop=pp.mL=pp.mR=false; } else { pp.mTop=pp.mL=pp.mR=true; pp.bottom=true; } } if((k==='mTop'||k==='mL'||k==='mR') && v){ pp.lip=false; pp.bottom=true; } }
+function setPrep(pp,k,v){ pp[k]=v; if(k==='bottom') pp.bMoul=false; if(k==='bMoul'&&v){ pp.bottom=false; pp.lip=false; } if(k==='lip'&&v) pp.bMoul=false; if(k==='lip'){ if(v){ pp.mTop=pp.mL=pp.mR=false; } else { pp.mTop=pp.mL=pp.mR=true; pp.bottom=true; } } if((k==='mTop'||k==='mL'||k==='mR') && v){ pp.lip=false; pp.bottom=true; } }
 function castV(v){ return v==='true'?true : v==='false'?false : (/^-?\d+(\.\d+)?$/.test(v) ? +v : v); }
 function prepHTML(pp, scope){
   var h='', lip=!!pp.lip, anyM=!lip && (pp.mTop||pp.mL||pp.mR);
   h+=chipGroup('Lip partout','lip',[[false,'Non'],[true,'Oui']],lip);
   h+='<div class="opt"><span class="label">Moulures</span><div class="chips sm">'+
     [['mTop','Haut'],['mL','Gauche'],['mR','Droite']].map(function(m){ return '<button type="button" class="chip" data-k="'+m[0]+'" data-v="'+(!pp[m[0]])+'" aria-pressed="'+(!lip && !!pp[m[0]])+'"'+(lip?' disabled':'')+'>'+m[1]+'</button>'; }).join('')+'</div>'+(lip?'<span class="hint">Pas de moulure, jeu maximum '+inch(K(state).lipTol)+'.</span>':(!pp.mL||!pp.mR)?'<span class="hint">Un côté sans moulure est en lip.</span>':'')+'</div>';
-  h+='<div class="opt"><span class="label">Bottom track (partout sauf sous les portes)</span><div class="chips sm"><button type="button" class="chip" data-k="bottom" data-v="true" aria-pressed="'+(anyM||!!pp.bottom)+'">Oui</button><button type="button" class="chip" data-k="bottom" data-v="false" aria-pressed="'+(!anyM&&!pp.bottom)+'"'+(anyM?' disabled':'')+'>Non</button></div>'+(anyM?'<span class="hint">Obligatoire avec les moulures.</span>':'')+'</div>';
+  var bmOk=!lip && (pp.muret==='none'||pp.muret==='exist'), bm=bmOk && !!pp.bMoul;
+  h+='<div class="opt"><span class="label">Bas des fenêtres</span><div class="chips sm"><button type="button" class="chip" data-k="bottom" data-v="true" aria-pressed="'+(!bm&&(anyM||!!pp.bottom))+'">Bottom track</button><button type="button" class="chip" data-k="bMoul" data-v="true" aria-pressed="'+bm+'"'+(bmOk?'':' disabled')+'>Moulure en bas</button><button type="button" class="chip" data-k="bottom" data-v="false" aria-pressed="'+(!bm&&!anyM&&!pp.bottom)+'"'+(anyM?' disabled':'')+'>Rien (lip)</button></div>'+(bm?'<span class="hint">Pas de bottom track : moulure double U au plancher (n° 1 au plancher, n° 2 sous la fenêtre), pas de filler.</span>':!bmOk&&!lip?'<span class="hint">Moulure en bas : seulement sans muret ou avec un muret existant.</span>':anyM?'<span class="hint">Bottom track de 1/2" avec les moulures.</span>':'')+'</div>';
   if(scope==='opening' && !lip && pp.mTop){ var tfv=pp.topFill==null?'none':pp.topFill, tstd=(tfv==='none'||+tfv===3);
     h+='<div class="opt"><span class="label">Filler du haut (seulement si la pente ou l\'alignement l\'exige)</span><div class="chips sm"><button type="button" class="chip" data-k="topFill" data-v="none" aria-pressed="'+(tfv==='none')+'">Aucun</button><button type="button" class="chip" data-k="topFill" data-v="3" aria-pressed="'+(+tfv===3)+'">3"</button><input class="tiny num topFillIn" inputmode="decimal" aria-label="Filler du haut sur mesure en pouces" placeholder="plus" value="'+(tstd?'':esc(inch(+tfv).replace('"','')))+'"></div><span class="hint">La moulure du haut va toujours sur la poutre ; le filler va dessous, coupé selon la pente.</span></div>'; }
-  h+=chipGroup('Muret','muret',[['none','Filler seul'],['foam','Muret'],['v200','Vinyle 200'],['g300','Verre 300']],pp.muret);
-  if(pp.muret!=='none'){ var mstd=[12,20].indexOf(+pp.muretH)>=0; h+='<div class="opt"><span class="label">Hauteur de référence du muret</span><div class="chips sm">'+[12,20].map(function(v){ return '<button type="button" class="chip" data-k="muretH" data-v="'+v+'" aria-pressed="'+(+pp.muretH===v)+'">'+v+'"</button>'; }).join('')+'<input class="tiny num muretIn" inputmode="decimal" aria-label="Hauteur du muret sur mesure en pouces" placeholder="sur mesure" value="'+(mstd?'':esc(inch(+pp.muretH).replace('"','')))+'"></div></div>'; }
+  h+=chipGroup('Muret','muret',[['none','Filler seul (3" min.)'],['foam','Muret'],['v200','Vinyle 200'],['g300','Verre 300'],['exist','Existant (mesuré dessus)']],pp.muret);
+  if(pp.muret==='exist') h+='<div class="opt"><span class="hint">Muret existant : la hauteur est mesurée sur le muret, le bottom track s\'y pose directement, pas de filler minimum.</span></div>';
+  if(pp.muret!=='none'&&pp.muret!=='exist'){ var mstd=[12,20].indexOf(+pp.muretH)>=0; h+='<div class="opt"><span class="label">Hauteur de référence du muret</span><div class="chips sm">'+[12,20].map(function(v){ return '<button type="button" class="chip" data-k="muretH" data-v="'+v+'" aria-pressed="'+(+pp.muretH===v)+'">'+v+'"</button>'; }).join('')+'<input class="tiny num muretIn" inputmode="decimal" aria-label="Hauteur du muret sur mesure en pouces" placeholder="sur mesure" value="'+(mstd?'':esc(inch(+pp.muretH).replace('"','')))+'"></div></div>'; }
   var P=state.project.prep;
   h+=chipGroup('Imposte (tout le projet)','imposte',[['none','Aucune'],['v200','Vinyle 200'],['g300','Verre 300']],P.imposte);
   if(P.imposte!=='none'){
@@ -1454,13 +1571,166 @@ function prepHTML(pp, scope){
   }
   return h;
 }
+function hUniHTML(p){ if(p.align==='aucun') return '';
+  var RR=R(), U=(RR&&RR._hUni)||[], fx=+p.hFix>0;
+  var h='<div class="opt"><span class="label">Hauteur des fenêtres '+(p.align==='face'?'(par mur)':'(tout le projet)')+'</span><div class="chips sm"><button type="button" class="chip" data-k="hFix" data-v="0" aria-pressed="'+(!fx)+'">Auto (la plus petite)</button>'+
+    '<input class="tiny num hFixIn" inputmode="decimal" aria-label="Hauteur des fenêtres imposée en pouces" placeholder="sur mesure" value="'+(fx?esc(inch(+p.hFix).replace('"','')):'')+'"></div>';
+  if(fx) h+='<span class="hint">Hauteur imposée à '+inch(+p.hFix)+' : les ouvertures où elle ne tient pas affichent un message (filler en haut ou hauteur trop grande).</span>';
+  U.forEach(function(u){ if(u.fixed) return; h+= u.ok ? '<span class="hint">Hauteur '+inch(u.H)+' validée malgré l\'écart : '+esc(u.list.join(', '))+'.</span>'
+    : '<span class="hint" style="color:var(--bad)">Validation : la hauteur uniforme de '+inch(u.H)+' fait perdre plus de '+inch(+state.settings.hEcart||1)+' à '+esc(u.list.join(', '))+'.</span><div class="row" style="gap:8px;margin-top:6px"><button type="button" class="btn small primary" data-hok="'+esc(u.key)+'" data-v="'+u.H+'">Continuer avec '+inch(u.H)+'</button><span class="hint">ou entre une autre hauteur ci-dessus, ou aligne par mur.</span></div>'; });
+  return h+'</div>';
+}
+/* ---------- Tracé de la galerie sur une grille (1 point = 1 pi), puis validation mur par mur ---------- */
+var TC=24, TOX=24, TOY=64, TGRIDS=[32,48,64];
+function traceSig(p){ var fs=p.faces; return fs.map(function(f){ return faceDir(f); }).join(',')+'|'+(fs.length>1&&fs[fs.length-1].toWall!==false?1:0); }
+function dirUV(d){ var k=((Math.round(d/45)%8)+8)%8; return [Math.round(Math.cos(k*Math.PI/4)), Math.round(Math.sin(k*Math.PI/4))]; }
+function traceGH(gw){ return Math.round(gw*0.66); }
+function traceItems(t){ var n=t.pts.length-1, out=[]; if(n<1) return out; out.push('start'); for(var i=0;i<n;i++){ out.push('w'+i); if(i<n-1) out.push('c'+i); } out.push('end'); return out; }
+function traceFromFaces(p){
+  var fs=p.faces, t={pts:[], closed:false, done:false, gw:32, ok:{}, sel:'start', step:'tracer', msg:'', sig:traceSig(p)};
+  if(!fs.some(function(f){ return f.n>0; })) return t;
+  var x=0, y=0, pts=[[0,0]];
+  fs.forEach(function(f,i){ var u=dirUV(faceDir(f)), diag=u[0]&&u[1], L=Math.max(4, Math.round(Math.max(1,f.n||1)*8/(diag?1.414:1)));
+    if(i===fs.length-1 && fs.length>1 && f.toWall!==false && u[1]<0 && y>0) L=y/(-u[1]);
+    x+=u[0]*L; y=Math.max(0,y+u[1]*L); pts.push([x,y]); });
+  var xs=pts.map(function(q){ return q[0]; }), ys=pts.map(function(q){ return q[1]; }), mn=Math.min.apply(null,xs), w=Math.max.apply(null,xs)-mn, mh=Math.max.apply(null,ys);
+  var gw=TGRIDS.filter(function(g){ return g>=w+4 && traceGH(g)>=mh+2; })[0] || Math.ceil(Math.max(w+4,(mh+2)/0.66)/16)*16, off=Math.round((gw-w)/2)-mn;
+  t.pts=pts.map(function(q){ return [q[0]+off,q[1]]; }); t.gw=gw; t.done=true; t.step='valider';
+  t.closed=fs.length>1 && fs[fs.length-1].toWall!==false && t.pts[t.pts.length-1][1]===0;
+  traceItems(t).forEach(function(k){ t.ok[k]=true; });
+  return t;
+}
+function traceOf(p){ if(!p.trace || p.trace.sig!==traceSig(p)) p.trace=traceFromFaces(p); if(!p.trace.gw) p.trace.gw=32; return p.trace; }
+function hasMeas(fs){ return fs.some(function(f){ for(var i=1;i<=f.n;i++){ var o=state.openings[f.id+i]; if(o&&o.v.some(function(v){ return v!=null; })) return true; } return false; }); }
+/* Le tracé devient la liste des murs : directions, mur qui revient à la maison, ouvertures proposées (≈ 1 par 8 pi) */
+function applyTrace(p){
+  var t=p.trace, pts=t.pts, nW=Math.max(0,pts.length-1), old=p.faces, faces=[], used=[];
+  for(var i=0;i<nW;i++){ var a=pts[i], b=pts[i+1], dx=b[0]-a[0], dy=b[1]-a[1], len=Math.hypot(dx,dy), dir=(Math.round(Math.atan2(dy,dx)*180/Math.PI)+360)%360, prop=Math.max(1,Math.round(len/8));
+    var f=old[i]; if(!f){ f={id:'ABCDEFGHJKLMNPQRSTUVWXYZ'.split('').filter(function(c){ return used.indexOf(c)<0 && !old.some(function(x,xi){ return xi<nW && x.id===c; }); })[0], label:'Mur '+(i+1), n:prop, _auto:true}; }
+    if(f._auto || !f.n) { f.n=prop; f._auto=true; }
+    used.push(f.id); f.dir=dir; f.toWall=true; faces.push(f); }
+  if(nW>1) faces[nW-1].toWall=!!t.closed;
+  if(nW && faces[nW-1].endCoin) faces[nW-1].endCoin=false;
+  old.slice(nW).forEach(function(f){ for(var i=1;i<=f.n;i++) delete state.openings[f.id+i]; });
+  p.faces=nW ? faces : [{id:(old[0]&&old[0].id)||'A', label:'Mur 1', n:0, dir:90, toWall:true}];
+  t.sig=traceSig(p); ensureOpenings(state);
+}
+function traceSnap(t,last,gx,gy){ var dx=gx-last[0], dy=gy-last[1]; if(!dx&&!dy) return null; var k=Math.round(Math.atan2(dy,dx)/(Math.PI/4)), ux=Math.round(Math.cos(k*Math.PI/4)), uy=Math.round(Math.sin(k*Math.PI/4));
+  var L=Math.round((dx*ux+dy*uy)/(ux&&uy?2:1)); if(uy<0 && last[1]+uy*L<0) L=last[1]/(-uy); if(L<1) return null; var q=[last[0]+ux*L,last[1]+uy*L]; if(q[0]<0||q[0]>t.gw||q[1]>traceGH(t.gw)) return null; return q; }
+var TTPL=[{nm:'Ligne',m:[[0,10]],c:false},{nm:'L vers la droite',m:[[0,11],[16,0]],c:false},{nm:'L vers la gauche',m:[[0,11],[-16,0]],c:false},{nm:'U, 3 murs',m:[[0,12],[20,0],[0,-12]],c:true},{nm:'U avec coins à 45°',m:[[0,9],[3,3],[16,0],[3,-3],[0,-9]],c:true},{nm:'Avec retrait',m:[[0,10],[8,0],[0,3],[10,0],[0,-13]],c:true}];
+function traceGeo(p){
+  var t=p.trace, pts=t.pts, fs=p.faces, W=[], tot=0;
+  for(var i=0;i<pts.length-1;i++){ var a=pts[i], b=pts[i+1], dx=b[0]-a[0], dy=b[1]-a[1], len=Math.hypot(dx,dy); W.push({a:a,b:b,ux:dx/len,uy:dy/len,len:len,f:fs[i]}); }
+  for(var j=0;j<fs.length-1 && j<W.length-1;j++) tot+=sgnTurn(fs[j],fs[j+1]);
+  W.forEach(function(w){ w.inN = tot<=0 ? [w.uy,-w.ux] : [-w.uy,w.ux]; });
+  return W;
+}
+function traceLen(w){ var d=Math.abs(w.ux)>0.01&&Math.abs(w.uy)>0.01; return (d?'≈ '+w.len.toFixed(1).replace('.',','):Math.round(w.len))+' pi'; }
+function traceItemName(p,k){ var t=p.trace; if(k==='start') return 'Départ'; if(k==='end') return 'Fin'; var i=+k.slice(1); return k.charAt(0)==='w' ? wallName(p.faces[i],i) : 'Coin '+(i+1); }
+/* Panneau de validation de l'élément choisi : mêmes champs que la liste détaillée */
+function traceValHTML(p){
+  var t=p.trace, fs=p.faces, sel=t.sel, k0=sel.charAt(0), i=+sel.slice(1), items=traceItems(t), h='', ttl=traceItemName(p,sel), sub='', W=traceGeo(p);
+  var nOk=items.filter(function(k){ return t.ok[k]; }).length, rest=items.filter(function(k){ return !t.ok[k] && k!==sel; });
+  if(sel==='start'){ sub='Là où le mur 1 touche la maison.'; h+=houseHTML(fs[0],0,'S','Contre la maison'); }
+  else if(sel==='end'){ var L=fs.length-1; if(t.closed && fs.length>1){ sub='Là où '+wallName(fs[L],L)+' revient à la maison.'; h+=houseHTML(fs[L],L,'E','Contre la maison'); } else { sub='La galerie ne revient pas à la maison : le dernier mur finit sur une colonne.'; } }
+  else if(k0==='w'){ var f=fs[i], w=W[i], dn=(DIRS.filter(function(d){ return d[0]===faceDir(f); })[0]||[0,'','' ])[2].toLowerCase(), pr=w?Math.max(1,Math.round(w.len/8)):f.n;
+    sub=dn+(w?' · environ '+traceLen(w).replace('≈ ',''):'')+' sur le tracé';
+    h+='<label class="hint" style="display:flex;flex-direction:column;gap:4px">Nom du mur<input class="txt" data-fi="'+i+'" placeholder="Mur '+(i+1)+'" value="'+esc(f.label)+'"></label>'+
+      '<div class="opt"><span class="label">Ouvertures sur ce mur</span><div class="row"><div class="stepper"><button type="button" data-fi="'+i+'" data-d="-1" aria-label="Retirer une ouverture">−</button><output>'+f.n+'</output><button type="button" data-fi="'+i+'" data-d="1" aria-label="Ajouter une ouverture">+</button></div>'+
+      '<span class="hint">'+(f._auto?'Proposé selon la longueur tracée (≈ 1 ouverture par 8 pi).':'Proposé : '+pr+'.')+' '+Math.max(0,f.n-1)+' colonne'+(f.n>2?'s':'')+' entre les ouvertures.</span></div></div>'+
+      (p.cols==='new'?'<label class="hint" style="display:flex;align-items:center;gap:8px">Colonnes existantes, largeur dans le sens du mur<input class="tiny colWIn" data-fi="'+i+'" inputmode="decimal" autocomplete="off" placeholder="à mesurer" value="'+(+f.colW>0?esc(inch(+f.colW).replace('"','')):'')+'"'+(+f.colW>0?'':' style="border-color:var(--bad)"')+'></label>':''); }
+  else if(k0==='c'){ var f2=fs[i]; sub='Entre '+wallName(f2,i)+' et '+wallName(fs[i+1],i+1)+' · virage de '+turnDeg(f2,fs[i+1])+'°';
+    h+='<div class="opt"><span class="label">Dans le coin</span><div class="chips sm"><button type="button" class="chip" data-endc="'+i+'" data-v="0" aria-pressed="'+(!f2.endCoin)+'">Colonne</button><button type="button" class="chip" data-endc="'+i+'" data-v="1" aria-pressed="'+(!!f2.endCoin)+'">Coin Sunspace</button></div></div>';
+    if(f2.endCoin){ var ck=coinKind(state,i), ov=f2.coinType==='ext'||f2.coinType==='int'; h+='<div class="opt"><div class="chips sm"><button type="button" class="chip" data-ctype="'+i+'" data-v="ext" aria-pressed="'+(ck==='ext')+'">Extérieur</button><button type="button" class="chip" data-ctype="'+i+'" data-v="int" aria-pressed="'+(ck==='int')+'">Intérieur</button></div><span class="hint">'+(ov?'Choisi à la main · <button type="button" class="btn small ghost" data-ctype="'+i+'" data-v="auto">selon le tracé</button>':'Détecté sur le tracé')+'</span></div>'; } }
+  return '<div class="tval"><div><h3 style="font-size:24px">'+esc(ttl)+'</h3><p class="hint" style="margin:2px 0 0">'+esc(sub)+'</p></div>'+h+
+    '<div class="row" style="border-top:1px solid var(--line);padding-top:12px"><button type="button" class="btn primary" data-tact="ok" style="flex:1">'+(rest.length?'Valider et passer au suivant':'Valider')+'</button>'+(nOk<items.length?'<button type="button" class="btn" data-tact="okall">Tout valider</button>':'')+'</div></div>';
+}
+function renderTrace(p){
+  var box=$('traceBox'), tr=p.cfgMode!=='liste';
+  $('projPlan').hidden=tr; $('planHint').hidden=tr; $('addFace').hidden=tr;
+  var h='<div class="opt"><span class="label">Configuration des murs</span><div class="chips sm"><button type="button" class="chip" data-cfgm="trace" aria-pressed="'+tr+'">Tracer sur la grille</button><button type="button" class="chip" data-cfgm="liste" aria-pressed="'+(!tr)+'">Liste détaillée</button></div></div>';
+  if(!tr){ box.innerHTML=h; bindTrace(p,box); return; }
+  var t=traceOf(p), pts=t.pts, gw=t.gw, gh=traceGH(gw), VW=gw*TC+2*TOX, VH=gh*TC+TOY+28, P=function(q){ return [TOX+q[0]*TC, TOY+q[1]*TC]; }, n2r=function(v){ return Math.round(v*10)/10; };
+  var draw=t.step!=='valider', W=traceGeo(p), items=traceItems(t), nOk=items.filter(function(k){ return t.ok[k]; }).length;
+  var path=function(ps){ return ps.length>1 ? ps.map(function(q,i){ var c=P(q); return (i?'L':'M')+c[0]+' '+c[1]; }).join(' ') : ''; };
+  var s='<svg id="tSvg" viewBox="0 0 '+VW+' '+VH+'" role="img" aria-label="Grille de tracé de la galerie, la maison en haut" style="display:block;width:100%;height:auto;touch-action:manipulation;cursor:'+(draw&&!t.done?'crosshair':'default')+'">'+
+    '<defs><pattern id="tg1" x="'+TOX+'" y="'+TOY+'" width="'+TC+'" height="'+TC+'" patternUnits="userSpaceOnUse"><circle cx="0" cy="0" r="1.7" fill="var(--wall)"/></pattern>'+
+    '<pattern id="tg5" x="'+TOX+'" y="'+TOY+'" width="'+(TC*4)+'" height="'+(TC*4)+'" patternUnits="userSpaceOnUse"><path d="M0 0 H'+(TC*4)+' M0 0 V'+(TC*4)+'" stroke="var(--line)" stroke-width="1" fill="none"/></pattern>'+
+    '<pattern id="thatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="var(--surface)"/><line x1="0" y1="0" x2="0" y2="8" stroke="var(--wall)" stroke-width="2"/></pattern></defs>'+
+    '<g opacity="'+(draw?1:0.4)+'"><rect x="'+TOX+'" y="'+TOY+'" width="'+(gw*TC+1)+'" height="'+(gh*TC+1)+'" fill="url(#tg5)"/><rect x="'+(TOX-12)+'" y="'+(TOY-12)+'" width="'+(gw*TC+25)+'" height="'+(gh*TC+25)+'" fill="url(#tg1)"/></g>'+
+    '<rect x="0" y="'+(TOY-42)+'" width="'+VW+'" height="42" fill="url(#thatch)"/><line x1="0" y1="'+TOY+'" x2="'+VW+'" y2="'+TOY+'" stroke="var(--muted)" stroke-width="2"/>'+
+    '<rect x="'+(VW/2-42)+'" y="'+(TOY-31)+'" width="84" height="20" fill="var(--surface)"/><text class="htxt" x="'+(VW/2)+'" y="'+(TOY-16)+'" text-anchor="middle" style="font-family:var(--font-display);font-weight:600;font-size:14px;letter-spacing:.12em;fill:var(--muted)">MAISON</text>';
+  if(!draw && t.sel.charAt(0)==='w' && W[+t.sel.slice(1)]){ var ws=W[+t.sel.slice(1)]; s+='<path d="'+path([ws.a,ws.b])+'" stroke="var(--accent)" stroke-opacity=".25" stroke-width="24" stroke-linecap="round" fill="none"/>'; }
+  s+='<path d="'+path(pts)+'" stroke="'+(draw?'var(--accent)':'var(--muted)')+'" stroke-width="'+(draw?4:7)+'" stroke-linecap="round" stroke-linejoin="round" fill="none"/>';
+  s+='<path id="tGhost" d="" stroke="var(--accent)" stroke-width="3" stroke-dasharray="8 6" stroke-linecap="round" fill="none"/>';
+  var tags=[], txt=function(x,y,t2,sz,col){ return '<text x="'+n2r(x)+'" y="'+n2r(y+5)+'" text-anchor="middle" style="font-family:var(--font-display);font-weight:600;font-size:'+sz+'px;fill:'+col+';paint-order:stroke;stroke:var(--surface);stroke-width:4px">'+esc(t2)+'</text>'; };
+  var sq=function(q,kind){ var c=P(q); return kind==='ext' ? '<rect x="'+(c[0]-7)+'" y="'+(c[1]-7)+'" width="14" height="14" rx="2" fill="#e8590c"/>' : kind==='int' ? '<rect x="'+(c[0]-6)+'" y="'+(c[1]-6)+'" width="12" height="12" rx="2" fill="var(--surface)" stroke="#e8590c" stroke-width="2.5"/>' : '<rect x="'+(c[0]-6)+'" y="'+(c[1]-6)+'" width="12" height="12" rx="2" fill="var(--ink)"/>'; };
+  if(draw){ W.forEach(function(w){ var m=P([(w.a[0]+w.b[0])/2,(w.a[1]+w.b[1])/2]); s+=txt(m[0]-w.inN[0]*20, m[1]-w.inN[1]*20, traceLen(w), 15, 'var(--muted)'); });
+    pts.forEach(function(q){ var c=P(q); s+='<circle cx="'+c[0]+'" cy="'+c[1]+'" r="6" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>'; }); }
+  else {
+    W.forEach(function(w,i){ var f=w.f; if(!f) return; for(var q=0;q<f.n;q++){ var tt=(q+0.5)/f.n, c=P([w.a[0]+(w.b[0]-w.a[0])*tt, w.a[1]+(w.b[1]-w.a[1])*tt]); s+=txt(c[0]+w.inN[0]*22, c[1]+w.inN[1]*22, f.id+(q+1), 14, 'var(--muted)'); }
+      for(var q2=1;q2<f.n;q2++){ var t2=q2/f.n; s+=sq([w.a[0]+(w.b[0]-w.a[0])*t2, w.a[1]+(w.b[1]-w.a[1])*t2]); }
+      var m=P([(w.a[0]+w.b[0])/2,(w.a[1]+w.b[1])/2]); tags.push({x:m[0]-w.inN[0]*36, y:m[1]-w.inN[1]*36, k:'w'+i, t:wallName(f,i)});
+      if(i<W.length-1){ s+=sq(w.b, f.endCoin?coinKind(state,i):null); var nn=W[i+1].inN, c2=P(w.b); tags.push({x:c2[0]-(w.inN[0]+nn[0])*26, y:c2[1]-(w.inN[1]+nn[1])*26, k:'c'+i, t:'Coin '+(i+1)}); } });
+    if(W.length){ var f0=p.faces[0], fl=p.faces[p.faces.length-1], s0=P(pts[0]), e0=P(pts[pts.length-1]), wl=W[W.length-1];
+      if(f0.startCol) s+=sq(pts[0]); tags.push({x:s0[0], y:s0[1]-26, k:'start', t:'Départ'});
+      if(!t.closed || fl.endCol) s+=sq(pts[pts.length-1]); tags.push({x:t.closed?e0[0]:e0[0]+wl.ux*32, y:t.closed?e0[1]-26:e0[1]+wl.uy*32, k:'end', t:'Fin'}); }
+  }
+  s+='<text x="'+TOX+'" y="'+(VH-8)+'" style="font-size:13px;fill:var(--muted)">1 point = 1 pi · carré = 4 pi · longueurs approximatives, pour le dessin seulement</text></svg>';
+  var ov=tags.map(function(g){ var cls=g.k===t.sel?' on':t.ok[g.k]?' ok':''; return '<button type="button" class="ttag'+cls+'" data-tsel="'+g.k+'" style="left:'+n2r(g.x/VW*100)+'%;top:'+n2r(g.y/VH*100)+'%">'+(t.ok[g.k]&&g.k!==t.sel?'✓ ':'')+esc(g.t)+'</button>'; }).join('');
+  h+='<div class="tgrid">'+s+ov+'</div>';
+  if(draw){
+    h+='<p class="hint tmsg" style="margin:0;color:var(--ink)">'+esc(t.msg || (pts.length ? (t.done ? 'Contour terminé : '+W.length+' mur'+(W.length>1?'s':'')+(t.closed?', fermé sur la maison.':', fin sur une colonne.')+' Annule des points pour le changer, ou passe à la validation.' : 'Touche le coin suivant, ou reviens toucher la maison pour fermer.') : 'Touche la ligne de la maison là où la galerie commence, puis chaque coin dans l\'ordre. Les murs se placent droits ou à 45°.'))+'</p>'+
+      '<div class="opt"><span class="label">Ou partir d\'un gabarit</span><div class="chips sm">'+TTPL.map(function(tp,i){ return '<button type="button" class="chip" data-ttpl="'+i+'">'+esc(tp.nm)+'</button>'; }).join('')+'</div></div>'+
+      '<div class="opt"><span class="label">Largeur de la grille</span><div class="chips sm">'+TGRIDS.map(function(g){ return '<button type="button" class="chip" data-tgw="'+g+'" aria-pressed="'+(gw===g)+'">'+g+' pi</button>'; }).join('')+'</div></div>'+
+      '<div class="row"><button type="button" class="btn small" data-tact="undo"'+(pts.length?'':' disabled')+'>Annuler le dernier point</button><button type="button" class="btn small" data-tact="clear"'+(pts.length?'':' disabled')+'>Effacer</button><button type="button" class="btn small" data-tact="endcol"'+(!t.done&&pts.length>1?'':' disabled')+'>Terminer sur une colonne</button><span class="spacer" style="flex:1"></span><button type="button" class="btn primary" data-tact="val"'+(t.done?'':' disabled')+'>Valider les murs</button></div>';
+  } else {
+    h+='<div class="row"><span class="label">À valider dans l\'ordre</span><span class="pill '+(nOk===items.length?'st-ok':'st-partial')+'">'+nOk+' / '+items.length+'</span><span style="flex:1"></span><button type="button" class="btn small" data-tact="edit">Modifier le tracé</button></div>'+
+      '<div class="chips sm">'+items.map(function(k){ return '<button type="button" class="chip" data-tsel="'+k+'" aria-pressed="'+(k===t.sel)+'">'+(t.ok[k]?'✓ ':'')+esc(traceItemName(p,k))+'</button>'; }).join('')+'</div>';
+  }
+  box.innerHTML=h; bindTrace(p,box);
+}
+function bindTrace(p,box){
+  var t=p.trace, re=function(){ save(); renderProjet(); };
+  box.querySelectorAll('[data-cfgm]').forEach(function(b){ b.addEventListener('click', function(){ p.cfgMode=b.dataset.cfgm; re(); }); });
+  if(!t) return;
+  var setPts=function(np,closed,done,msg){ t.pts=np; t.closed=closed; t.done=done; t.msg=msg||''; t.ok={}; t.sel='start'; applyTrace(p); re(); };
+  /* retirer des murs déjà mesurés demande une confirmation */
+  var guard=function(b,keep,label,fn){ var drop=p.faces.slice(keep).filter(function(f){ return f.n>0; }); if(hasMeas(drop) && !b._armed){ b._armed=true; b.textContent='Confirmer : des mesures seront retirées'; setTimeout(function(){ b._armed=false; if(b.isConnected) b.textContent=label; },3000); return; } fn(); };
+  $('faceList').querySelectorAll('[data-tact]').forEach(function(b){ b.addEventListener('click', function(){ var it=traceItems(t);
+    if(b.dataset.tact==='okall'){ it.forEach(function(k){ t.ok[k]=true; }); toast('Tous les murs sont validés'); re(); return; }
+    t.ok[t.sel]=true; var ix=it.indexOf(t.sel), nx=null; for(var q=1;q<=it.length && !nx;q++){ var k=it[(ix+q)%it.length]; if(!t.ok[k]) nx=k; }
+    if(nx) t.sel=nx; else toast('Tous les murs sont validés : tu peux commencer la mesure'); re(); }); });
+  box.querySelectorAll('[data-tsel]').forEach(function(b){ b.addEventListener('click', function(){ if(t.step!=='valider') return; t.sel=b.dataset.tsel; re(); }); });
+  box.querySelectorAll('[data-tgw]').forEach(function(b){ b.addEventListener('click', function(){ var g=+b.dataset.tgw, gh=traceGH(g); if(t.pts.some(function(q){ return q[0]>g||q[1]>gh; })){ toast('Le tracé dépasse cette grille : efface-le ou prends une grille plus grande'); return; } t.gw=g; re(); }); });
+  box.querySelectorAll('[data-ttpl]').forEach(function(b){ var tp=TTPL[+b.dataset.ttpl]; b.addEventListener('click', function(){ guard(b,tp.m.length,tp.nm,function(){ var x=Math.round(t.gw/2)-(tp.m[1]?Math.round(tp.m.reduce(function(a,m){ return a+m[0]; },0)/2):0), q=[x,0], np=[q]; tp.m.forEach(function(m){ q=[q[0]+m[0],q[1]+m[1]]; np.push(q); }); setPts(np,tp.c,true,'Gabarit « '+tp.nm+' » tracé. Ajuste avec Annuler, ou passe à la validation.'); }); }); });
+  box.querySelectorAll('[data-tact]').forEach(function(b){ var a=b.dataset.tact, lbl=b.textContent; b.addEventListener('click', function(){
+    if(a==='undo') guard(b,Math.max(0,t.pts.length-2),lbl,function(){ setPts(t.pts.slice(0,-1),false,false,'Dernier point retiré.'); });
+    else if(a==='clear') guard(b,0,lbl,function(){ setPts([],false,false,''); });
+    else if(a==='endcol'){ t.done=true; t.closed=false; t.msg=''; applyTrace(p); re(); }
+    else if(a==='val'){ t.step='valider'; var it=traceItems(t); t.sel=it.filter(function(k){ return !t.ok[k]; })[0]||'start'; t.msg=''; re(); }
+    else if(a==='edit'){ t.step='tracer'; t.msg=''; re(); } }); });
+  var svg=box.querySelector('#tSvg'); if(!svg || t.step==='valider' || t.done) return;
+  var gw=t.gw, VW=gw*TC+2*TOX, VH=traceGH(gw)*TC+TOY+28, ghost=svg.querySelector('#tGhost');
+  var toG=function(e){ var r=svg.getBoundingClientRect(); return [Math.round(((e.clientX-r.left)*VW/r.width-TOX)/TC), Math.round(((e.clientY-r.top)*VH/r.height-TOY)/TC)]; };
+  var P=function(q){ return (TOX+q[0]*TC)+' '+(TOY+q[1]*TC); };
+  svg.addEventListener('pointermove', function(e){ var g=toG(e), d=''; if(!t.pts.length){ var x=Math.max(0,Math.min(gw,g[0])); d='M'+(TOX+x*TC)+' '+(TOY-12)+' L'+(TOX+x*TC)+' '+(TOY+12); } else { var q=traceSnap(t,t.pts[t.pts.length-1],g[0],g[1]); if(q) d='M'+P(t.pts[t.pts.length-1])+' L'+P(q); } ghost.setAttribute('d',d); });
+  svg.addEventListener('pointerleave', function(){ ghost.setAttribute('d',''); });
+  svg.addEventListener('click', function(e){ var g=toG(e);
+    if(!t.pts.length){ setPts([[Math.max(0,Math.min(gw,g[0])),0]],false,false,'Départ placé sur la maison. Touche le premier coin de la galerie.'); return; }
+    var q=traceSnap(t,t.pts[t.pts.length-1],g[0],g[1]); if(!q){ t.msg='Point trop proche ou hors de la grille : touche un peu plus loin.'; var m=box.querySelector('.tmsg'); if(m) m.textContent=t.msg; return; }
+    var np=t.pts.concat([q]), n=np.length-1; if(q[1]===0) setPts(np,true,true,'Contour fermé sur la maison : '+n+' murs. Passe à la validation.'); else setPts(np,false,false,'Mur '+n+' tracé. Touche le coin suivant, ou reviens à la maison.'); });
+}
 function renderProjet(){ renumWalls(state.project);
   var p=state.project;
-  ['client','soumission','adresse','date','mesureur'].forEach(function(k){ $('p-'+k).value=p[k]||''; });
+  ['client','adresse','date','mesureur'].forEach(function(k){ $('p-'+k).value=p[k]||''; }); $('p-soumission').value=soDigits(p.soumission); checkSoField();
   var t='<h2>Travaux et produits</h2><div class="opts">'+
     chipGroup('Type de travaux','mode',[['fenetres','Fenêtres'],['murs','Murs']],p.mode)+
     chipGroup('Modèle','serie',[['200','200 vinyle'],['300','300 verre']],p.serie)+
     chipGroup('Aligner têtes et bas','align',[['galerie','Tout le projet'],['face','Par mur'],['aucun','Non']],p.align)+
+    hUniHTML(p)+
+    chipGroup('Mesure des ouvertures','capAvant',[[false,'Après capage'],[true,'Avant capage']],!!p.capAvant)+
+    (p.capAvant?'<div class="opt"><span class="hint">Avant capage : '+inch(+state.settings.cap||0)+' retiré par côté en lip (colonnes) et en haut si la poutre est en lip. Réglage dans Paramètres.</span></div>':'')+
     chipGroup('Spreader bar (tout le projet)','spreader',[['non','Non'],['oui','Oui']],p.spreader==='oui'?'oui':'non')+
     chipGroup('Pointes (cathédrale)','ptOn',[[false,'Non'],[true,'Oui']],!!(state.pointes&&state.pointes.on))+
     chipGroup('Colonnes','cols',[['exist','Existantes, on garde'],['new','À remplacer']],p.cols==='new'?'new':'exist')+
@@ -1476,15 +1746,18 @@ function renderProjet(){ renumWalls(state.project);
   $('projType').querySelectorAll('.chip[data-k]').forEach(function(b){ b.addEventListener('click', function(){
     var k=b.dataset.k, v=castV(b.dataset.v);
     if(k==='ptOn'){ ensurePointes(state); state.pointes.on=v; ensurePointes(state); updateTabs(); if(v) toast('Onglet Pointes ajouté : mesure les pointes à gauche et à droite du faîte'); }
-    else if(['mode','serie','align','alignDrop','spreader','cols','colType'].indexOf(k)>=0){ p[k]=v; if(k==='cols'&&v==='new'&&!p.colType) p.colType='mcmel'; if(k==='spreader') toast(v==='oui'?'Spreader bar sur toutes les fenêtres V4T, coulissantes et fixes vinyle du projet':'Aucun spreader bar : les volets en auto se divisent pour rester sous 42", sinon un message te le dit'); }
+    else if(k==='hFix'){ p.hFix=null; p.hOk={}; }
+    else if(['mode','serie','align','alignDrop','spreader','cols','colType','capAvant'].indexOf(k)>=0){ p[k]=v; if(k==='cols'&&v==='new'&&!p.colType) p.colType='mcmel'; if(k==='spreader') toast(v==='oui'?'Spreader bar sur toutes les fenêtres V4T, coulissantes et fixes vinyle du projet':'Aucun spreader bar : les volets en auto se divisent pour rester sous 42", sinon un message te le dit'); }
     else { setPrep(p.prep,k,v,true);
       /* lip partout (oui ou non) : toutes les ouvertures et les pointes suivent */
-      if(k==='lip' || ((k==='mTop'||k==='mL'||k==='mR') && v)){ allIds(state).forEach(function(id){ var oo=state.openings[id]; ['lip','mTop','mL','mR','bottom'].forEach(function(kk){ oo.opts[kk]=p.prep[kk]; }); });
+      if(k==='lip' || ((k==='mTop'||k==='mL'||k==='mR') && v)){ allIds(state).forEach(function(id){ var oo=state.openings[id]; ['lip','mTop','mL','mR','bottom','bMoul'].forEach(function(kk){ oo.opts[kk]=p.prep[kk]; }); });
         ensurePointes(state); state.pointes.moul=!p.prep.lip;
         toast(p.prep.lip ? 'Lip partout : toutes les ouvertures et les pointes sont converties, aucune moulure' : 'Moulures remises sur toutes les ouvertures et les pointes'); } }
     save(); renderProjet(); }); });
   $('projType').querySelectorAll('.muretIn').forEach(function(inp){ inp.addEventListener('change', function(){ var v=parseInch(inp.value); if(isFinite(v)&&v>0){ p.prep.muretH=f16(v); save(); renderProjet(); } else toast('Hauteur illisible'); }); });
   $('projType').querySelectorAll('.topFillIn').forEach(function(inp){ inp.addEventListener('change', function(){ var v=parseInch(inp.value); if(isFinite(v)&&v>0){ p.prep.topFill=f16(Math.max(3,v)); save(); renderProjet(); } else toast('Hauteur illisible'); }); });
+  $('projType').querySelectorAll('.hFixIn').forEach(function(inp){ inp.addEventListener('change', function(){ var raw=inp.value.trim(); if(!raw){ p.hFix=null; p.hOk={}; save(); renderProjet(); return; } var v=parseInch(raw); if(isFinite(v)&&v>12){ p.hFix=f16(v); p.hOk={}; save(); renderProjet(); toast('Hauteur des fenêtres imposée : '+inch(p.hFix)); } else toast('Hauteur illisible'); }); });
+  $('projType').querySelectorAll('[data-hok]').forEach(function(b){ b.addEventListener('click', function(){ p.hOk=p.hOk||{}; p.hOk[b.dataset.hok]=+b.dataset.v; save(); renderProjet(); toast('Hauteur uniforme validée : '+inch(+b.dataset.v)); }); });
   $('projType').querySelectorAll('.impIn').forEach(function(inp){ inp.addEventListener('change', function(){ var v=parseInch(inp.value); if(isFinite(v)&&v>0){ p.prep.impH=f16(v); save(); renderProjet(); } else toast('Hauteur illisible'); }); });
   ['frame','vinyl','screen'].forEach(function(k){ $('p-'+k).addEventListener('change', function(e){ p[k]=e.target.value; save(); }); });
   var ap=$('applyPrep'), armed=false;
@@ -1504,12 +1777,13 @@ function renderProjet(){ renumWalls(state.project);
       (i<p.faces.length-1?'<span class="label" style="margin-left:6px">Au bout, vers '+esc(wallName(p.faces[i+1],i+1))+'</span><div class="chips sm"><button type="button" class="chip" data-endc="'+i+'" data-v="0" aria-pressed="'+(!f.endCoin)+'">Colonne</button><button type="button" class="chip" data-endc="'+i+'" data-v="1" aria-pressed="'+(!!f.endCoin)+'">Coin Sunspace</button></div>'+(f.endCoin?(function(){ var ck=coinKind(state,i), ov=f.coinType==='ext'||f.coinType==='int'; return '<div class="chips sm"><button type="button" class="chip" data-ctype="'+i+'" data-v="ext" aria-pressed="'+(ck==='ext')+'">Extérieur</button><button type="button" class="chip" data-ctype="'+i+'" data-v="int" aria-pressed="'+(ck==='int')+'">Intérieur</button></div><span class="hint">'+(ov?'Choisi à la main · <button type="button" class="btn small ghost" data-ctype="'+i+'" data-v="auto">selon le plan</button>':'Détecté sur le plan')+'</span>'; })():''):'')+
       '<button type="button" class="btn small ghost" data-up="'+i+'"'+(i===0?' disabled':'')+' aria-label="Monter le mur">▲</button><button type="button" class="btn small ghost" data-dn="'+i+'"'+(i===p.faces.length-1?' disabled':'')+' aria-label="Descendre le mur">▼</button></div></div>';
   }).join('');
-  $('faceList').querySelectorAll('[data-dir]').forEach(function(b){ b.addEventListener('click', function(){ p.faces[+b.dataset.dir].dir=+b.dataset.v; save(); renderProjet(); }); });
-  $('faceList').querySelectorAll('.colWIn').forEach(function(inp){ inp.addEventListener('change', function(){ var raw=inp.value.trim(); if(!raw){ delete p.faces[+inp.dataset.fi].colW; save(); renderProjet(); return; } var v=parseInch(raw); if(!isFinite(v)){ var mm=parseFloat(raw.replace(',','.')); v=isFinite(mm)?mm/25.4:NaN; } else if(v>20) v=v/25.4; if(isFinite(v)&&v>0&&v<20){ p.faces[+inp.dataset.fi].colW=Math.round(v*16)/16; save(); renderProjet(); } else toast('Largeur illisible : en pouces (3 1/2) ou en mm du DISTO'); }); });
-  $('faceList').querySelectorAll('.sidIn').forEach(function(inp){ inp.addEventListener('change', function(){ var f=p.faces[+inp.dataset.fi], raw=inp.value.trim(); if(!raw){ delete f[inp.dataset.wk]; save(); renderProjet(); return; } var v=parseInch(raw); if(!isFinite(v)){ var mm=parseFloat(raw.replace(',','.')); v=isFinite(mm)?mm/25.4:NaN; } else if(v>12) v=v/25.4; if(isFinite(v)&&v>0&&v<12){ f[inp.dataset.wk]=Math.round(v*16)/16; save(); renderProjet(); } else toast('Valeur illisible : en pouces (3/4) ou en mm'); }); });
+  if(p.cfgMode!=='liste'){ var tq=traceOf(p); $('faceList').innerHTML = tq.step==='valider' && tq.pts.length>1 ? traceValHTML(p) : ''; }
   $('faceList').querySelectorAll('[data-sep2]').forEach(function(b){ b.addEventListener('click', function(){ var f=p.faces[+b.dataset.sep2]; f.n=Math.max(2,f.n||0); f.sep=f.sep||{}; f.sep[1]=true; ensureOpenings(state); save(); renderProjet(); }); });
   $('faceList').querySelectorAll('[data-sepf]').forEach(function(b){ b.addEventListener('click', function(){ var f=p.faces[+b.dataset.sepf], j=+b.dataset.j; f.sep=f.sep||{}; if(b.dataset.v==='1') f.sep[j]=true; else { delete f.sep[j]; if(f.gap) delete f.gap[j]; } save(); renderProjet(); }); });
   $('faceList').querySelectorAll('.gapIn').forEach(function(inp){ inp.addEventListener('change', function(){ var f=p.faces[+inp.dataset.fi], j=+inp.dataset.j, raw=inp.value.trim(); f.gap=f.gap||{}; if(!raw){ delete f.gap[j]; save(); renderProjet(); return; } var v=parseInch(raw); if(!isFinite(v)){ var mm=parseFloat(raw.replace(',','.')); v=isFinite(mm)?mm/25.4:NaN; } else if(v>400) v=v/25.4; if(isFinite(v)&&v>0&&v<600){ f.gap[j]=Math.round(v*16)/16; save(); renderProjet(); } else toast('Valeur illisible : en pouces ou en mm du DISTO'); }); });
+  $('faceList').querySelectorAll('[data-dir]').forEach(function(b){ b.addEventListener('click', function(){ p.faces[+b.dataset.dir].dir=+b.dataset.v; save(); renderProjet(); }); });
+  $('faceList').querySelectorAll('.colWIn').forEach(function(inp){ inp.addEventListener('change', function(){ var raw=inp.value.trim(); if(!raw){ delete p.faces[+inp.dataset.fi].colW; save(); renderProjet(); return; } var v=parseInch(raw); if(!isFinite(v)){ var mm=parseFloat(raw.replace(',','.')); v=isFinite(mm)?mm/25.4:NaN; } else if(v>20) v=v/25.4; if(isFinite(v)&&v>0&&v<20){ p.faces[+inp.dataset.fi].colW=Math.round(v*16)/16; save(); renderProjet(); } else toast('Largeur illisible : en pouces (3 1/2) ou en mm du DISTO'); }); });
+  $('faceList').querySelectorAll('.sidIn').forEach(function(inp){ inp.addEventListener('change', function(){ var f=p.faces[+inp.dataset.fi], raw=inp.value.trim(); if(!raw){ delete f[inp.dataset.wk]; save(); renderProjet(); return; } var v=parseInch(raw); if(!isFinite(v)){ var mm=parseFloat(raw.replace(',','.')); v=isFinite(mm)?mm/25.4:NaN; } else if(v>12) v=v/25.4; if(isFinite(v)&&v>0&&v<12){ f[inp.dataset.wk]=Math.round(v*16)/16; save(); renderProjet(); } else toast('Valeur illisible : en pouces (3/4) ou en mm'); }); });
   $('faceList').querySelectorAll('[data-hc]').forEach(function(b){ b.addEventListener('click', function(){ p.faces[+b.dataset.fi][b.dataset.hc]=b.dataset.v==='1'; save(); renderProjet(); }); });
   $('faceList').querySelectorAll('[data-ctype]').forEach(function(b){ b.addEventListener('click', function(){ var f=p.faces[+b.dataset.ctype]; if(b.dataset.v==='auto') delete f.coinType; else f.coinType=b.dataset.v; save(); renderProjet(); }); });
   $('faceList').querySelectorAll('[data-endc]').forEach(function(b){ b.addEventListener('click', function(){ p.faces[+b.dataset.endc].endCoin=b.dataset.v==='1'; save(); renderProjet(); }); });
@@ -1519,19 +1793,29 @@ function renderProjet(){ renumWalls(state.project);
     if(lose && !armed){ armed=true; b.textContent='Confirmer : des mesures seront retirées'; setTimeout(function(){ armed=false; if(b.isConnected) b.textContent=tp.nm; },3000); return; }
     drop.forEach(function(f){ for(var i=1;i<=f.n;i++) delete state.openings[f.id+i]; });
     var used=[]; var faces=tp.dirs.map(function(d,i){ var f=p.faces[i]||{id:null,label:'',n:0}; if(!f.id){ f.id='ABCDEFGHJKLMNPQRSTUVWXYZ'.split('').filter(function(c){ return used.indexOf(c)<0 && !p.faces.some(function(x,xi){ return xi<tp.dirs.length && x.id===c; }); })[0]; }
-      used.push(f.id); f.dir=d; f.toWall=true; if(tp.ns&&tp.ns[i]!=null) f.n=tp.ns[i]; if(tp.id==='opp'&&!f.label) f.label=tp.labels[i]; return f; });
+      used.push(f.id); f.dir=d; f.toWall=true; return f; });
     p.faces=faces; ensureOpenings(state); save(); renderProjet(); }); });
   $('faceList').querySelectorAll('[data-up],[data-dn]').forEach(function(b){ b.addEventListener('click', function(){ var i=+(b.dataset.up!=null?b.dataset.up:b.dataset.dn), j=b.dataset.up!=null?i-1:i+1; if(j<0||j>=p.faces.length) return; var tmp=p.faces[i]; p.faces[i]=p.faces[j]; p.faces[j]=tmp; save(); renderProjet(); }); });
   $('projPlan').innerHTML=planSVG(false);
+  renderTrace(p);
   $('faceList').querySelectorAll('input.txt[data-fi]').forEach(function(inp){ inp.addEventListener('input', function(){ p.faces[+inp.dataset.fi].label=inp.value; save(); }); });
-  $('faceList').querySelectorAll('.stepper button').forEach(function(b){ b.addEventListener('click', function(){ var f=p.faces[+b.dataset.fi]; f.n=Math.max(0,Math.min(12,f.n+(+b.dataset.d))); ensureOpenings(state); save(); renderProjet(); }); });
+  $('faceList').querySelectorAll('.stepper button').forEach(function(b){ b.addEventListener('click', function(){ var f=p.faces[+b.dataset.fi]; delete f._auto; f.n=Math.max(0,Math.min(12,f.n+(+b.dataset.d))); ensureOpenings(state); save(); renderProjet(); }); });
   $('faceList').querySelectorAll('[data-del]').forEach(function(b){ var armed2=false; b.addEventListener('click', function(){
     if(!armed2){ armed2=true; b.textContent='Confirmer'; setTimeout(function(){ armed2=false; if(b.isConnected) b.textContent='Retirer'; },3000); return; }
     var f=p.faces[+b.dataset.del]; for(var i=1;i<=f.n;i++) delete state.openings[f.id+i]; p.faces.splice(+b.dataset.del,1); save(); renderProjet(); }); });
 }
-['client','soumission','adresse','date','mesureur'].forEach(function(k){ $('p-'+k).addEventListener('input', function(e){ state.project[k]=e.target.value; save(); renderHeader(); }); });
+['client','adresse','date','mesureur'].forEach(function(k){ $('p-'+k).addEventListener('input', function(e){ state.project[k]=e.target.value; save(); renderHeader(); }); });
+function checkSoField(){ var inp=$('p-soumission'), err=$('soErr'), ok=state.example||!!normSO(state.project.soumission); inp.classList.toggle('bad',!ok); if(ok&&!err.dataset.dup) err.textContent=''; else if(!ok&&!err.dataset.dup) err.textContent='Obligatoire : SO suivi de 5 chiffres'; }
+$('p-soumission').addEventListener('input', function(e){
+  var d=soDigits(e.target.value); if(e.target.value!==d) e.target.value=d;
+  var so=d.length===5?'SO'+d:null, err=$('soErr'); err.dataset.dup='';
+  if(so && so!==state._so && libGet()[so]){ err.dataset.dup='1'; err.textContent=so+' existe déjà sur cet appareil : ouvre-le avec Projets → Ouvrir'; e.target.classList.add('bad'); return; }
+  var old=state._so; state.project.soumission=so||(d?'SO'+d:'');
+  if(so){ if(old&&old!==so) dropProject(old); state._so=so; } 
+  checkSoField(); save(); renderHeader();
+});
 $('addFace').addEventListener('click', function(){ var used=state.project.faces.map(function(f){return f.id;}); var L='ABCDEFGHJKLMNPQRSTUVWXYZ'.split('').filter(function(c){return used.indexOf(c)<0;})[0]; if(!L) return; var prev=state.project.faces[state.project.faces.length-1]; state.project.faces.push({id:L,label:'Mur '+(state.project.faces.length+1),n:0,dir:prev?((faceDir(prev)+270)%360):90,toWall:true}); save(); renderProjet(); });
-$('goMesure').addEventListener('click', function(){ if(!allIds(state).length){ toast('Ajoute au moins une ouverture à un mur'); return; } setView('mesure'); });
+$('goMesure').addEventListener('click', function(){ if(!allIds(state).length){ toast('Ajoute au moins une ouverture à un mur'); return; } var pj=state.project; if(pj.cfgMode!=='liste' && pj.trace){ var it=traceItems(pj.trace), left=it.filter(function(k){ return !pj.trace.ok[k]; }); if(it.length && left.length){ pj.trace.step='valider'; pj.trace.sel=left[0]; save(); renderProjet(); toast('Valide d\'abord les murs : il reste '+left.length+' élément'+(left.length>1?'s':'')); return; } } setView('mesure'); });
 
 /* ---------- Plan de la galerie : directions fixes (maison en haut), dernière face jusqu'au mur ---------- */
 var DIRS=[[90,'↓','Vers la cour'],[0,'→','Vers la droite'],[180,'←','Vers la gauche'],[270,'↑','Vers la maison'],[45,'↘','45° bas-droite'],[135,'↙','45° bas-gauche'],[315,'↗','45° haut-droite'],[225,'↖','45° haut-gauche']];
@@ -1539,7 +1823,6 @@ var TEMPLATES=[
   {id:'ligne', nm:'Ligne', dirs:[90], labels:['Côté']},
   {id:'Ld', nm:'L vers la droite', dirs:[90,0], labels:['Côté','Façade']},
   {id:'Lg', nm:'L vers la gauche', dirs:[90,180], labels:['Côté','Façade']},
-  {id:'opp', nm:'2 murs opposés (sans le devant)', dirs:[90,0,270], labels:['Côté gauche','Devant','Côté droit'], ns:[1,0,1]},
   {id:'U', nm:'U, 3 murs', dirs:[90,0,270], labels:['Côté gauche','Façade','Côté droit']},
   {id:'U45', nm:'U avec coins à 45°', dirs:[90,45,0,315,270], labels:['Côté gauche','Coin gauche','Façade','Coin droit','Côté droit']}
 ];
@@ -1572,7 +1855,7 @@ function planGeom(){
     var sx=x, sy=y, t=0;
     if(fi===0) cols.push([x,y]);
     for(var i=1;i<=f.n;i++){ var w=widthOf(f.id+i), a=t+colW/2, b=a+w; segs.push({id:f.id+i, a:[sx+ux*a,sy+uy*a], b:[sx+ux*b,sy+uy*b], ux:ux, uy:uy, face:f.id}); t=b+colW/2; cols.push([sx+ux*t,sy+uy*t]); if(i<f.n && f.sep && f.sep[i]){ var gp=+(f.gap&&f.gap[i])>0 ? +f.gap[i] : 48; t+=gp+colW; cols.push([sx+ux*t,sy+uy*t]); } }
-    var need=t; if(!f.n) t=(fi>0&&fi<faces.length-1)?96:36;
+    var need=t; if(!f.n) t=36;
     var last = fi===faces.length-1 && faces.length>1;
     if(last && f.toWall!==false){
       var best=null, P=[sx,sy], u=[ux,uy];
@@ -1603,7 +1886,7 @@ function planSVG(clickable){
   s+='<rect class="house" x="'+n2(a[0])+'" y="'+n2(a[1]-14)+'" width="'+n2(b[0]-a[0])+'" height="14"/><rect x="'+n2((a[0]+b[0])/2-34)+'" y="'+n2(a[1]-12)+'" width="68" height="10" fill="var(--surface)"/><text class="htxt" x="'+n2((a[0]+b[0])/2)+'" y="'+n2(a[1]-3.5)+'" text-anchor="middle">MAISON</text>';
   G.walls.forEach(function(w,i){ var p=T(w.a), q=T(w.b), cls='wline'+(w.empty?' empty':'');
     s+='<line class="'+cls+'" x1="'+n2(p[0])+'" y1="'+n2(p[1])+'" x2="'+n2(q[0])+'" y2="'+n2(q[1])+'"'+(G.bad[i]?' style="stroke:var(--bad)"':'')+'/>';
-    var ox=w.uy, oy=-w.ux, lx=(p[0]+q[0])/2+ox*14, ly=(p[1]+q[1])/2+oy*18, anc=Math.abs(ox)>0.5?(ox>0?'start':'end'):'middle'; s+='<text class="flbl" x="'+n2(lx)+'" y="'+n2(ly+4)+'" text-anchor="'+anc+'"'+(G.bad[i]?' style="fill:var(--bad)"':'')+'>'+esc(wallName(w.f))+(w.empty?' (non mesuré)':'')+'</text>'; });
+    var ox=w.uy, oy=-w.ux, lx=(p[0]+q[0])/2+ox*14, ly=(p[1]+q[1])/2+oy*18, anc=Math.abs(ox)>0.5?(ox>0?'start':'end'):'middle'; s+='<text class="flbl" x="'+n2(lx)+'" y="'+n2(ly+4)+'" text-anchor="'+anc+'"'+(G.bad[i]?' style="fill:var(--bad)"':'')+'>'+esc(wallName(w.f))+'</text>'; });
   var halos='', segs='', hits='', lbls='';
   G.segs.forEach(function(g){ var p=T(g.a), q=T(g.b), st=statusOf(g.id), on=g.id===state.active;
     if(on) halos+='<line class="halo" x1="'+n2(p[0])+'" y1="'+n2(p[1])+'" x2="'+n2(q[0])+'" y2="'+n2(q[1])+'"/>';
@@ -1690,6 +1973,7 @@ function svgOpening(r,o,opt){
     /* bas : bottom track + filler sous les fenêtres */
     if(o.opts.bottom) wins.forEach(function(c){ var a=c.x0, b=c.x1;
       s+=Pg([[a,Y(zf(g,a)+k.bt)],[b,Y(zf(g,b)+k.bt)],[b,Y(ln.fillTop)],[a,Y(ln.fillTop)]],FOAM,FOAMEDGE,0.8); });
+    if(o.opts.bMoul) wins.forEach(function(c){ var a=c.x0, b=c.x1; s+=Pg([[a,Y(zf(g,a))],[b,Y(zf(g,b))],[b,Y(ln.fillTop)],[a,Y(ln.fillTop)]],ALU,MOULE,0.8); });
     var vbt=Math.max(k.bt,0.8);
     (r.btRuns||[]).forEach(function(rn){ var a=rn.a, b=rn.b; s+=Pg([[a,Y(zf(g,a))],[b,Y(zf(g,b))],[b,Y(zf(g,b)+vbt)],[a,Y(zf(g,a)+vbt)]],BTC,BTE,0.6); });
     /* haut : moulure ou filler */
@@ -2119,10 +2403,8 @@ function renderComp(){
       }
       h+='</div></div>';
     }
-    var PP=state.project.prep, prepTxt=(PP.lip?'Lip partout':'Moulures '+[PP.mTop?'haut':'',PP.mL?'gauche':'',PP.mR?'droite':''].filter(Boolean).join(', '))+(PP.bottom?' · bottom track':'')+' · '+({none:'filler seul',foam:'muret',v200:'muret vinyle 200',g300:'muret verre 300'}[PP.muret]||'')+(PP.imposte!=='none'?' · imposte '+(PP.imposte==='v200'?'vinyle':'verre'):'')+' · spreader bar '+(state.project.spreader==='oui'?'oui':'non');
+    var PP=state.project.prep, prepTxt=(PP.lip?'Lip partout':'Moulures '+[PP.mTop?'haut':'',PP.mL?'gauche':'',PP.mR?'droite':''].filter(Boolean).join(', '))+(PP.bMoul&&!PP.lip?' · moulure en bas':PP.bottom?' · bottom track':'')+' · '+({none:'filler seul',exist:'muret existant',foam:'muret',v200:'muret vinyle 200',g300:'muret verre 300'}[PP.muret]||'')+(PP.imposte!=='none'?' · imposte '+(PP.imposte==='v200'?'vinyle':'verre'):'')+' · spreader bar '+(state.project.spreader==='oui'?'oui':'non');
     h+='<div class="sub3"><span class="label">Préparation (tout le projet)</span><span class="hint">'+esc(prepTxt)+'. Se change dans Projet.'+(o.opts.topFill&&o.opts.topFill!=='none'?' Filler du haut de '+esc(inch(+o.opts.topFill))+' sur cette ouverture <button type="button" class="btn small ghost" data-tfx="1">Enlever</button>':'')+'</span></div>';
-    if(PP.muret && PP.muret!=='none'){ var mo=+o.opts.muretH||+PP.muretH, mOwn=o.muretOwn>0, mstdO=[12,20].indexOf(mo)>=0;
-      h+='<div class="sub3"><span class="label">Hauteur du muret de cette ouverture</span><div class="chips sm">'+[12,20].map(function(v){ return '<button type="button" class="chip" data-mo="'+v+'" aria-pressed="'+(mo===v)+'">'+v+'"</button>'; }).join('')+'<input class="tiny num muretOwnIn" inputmode="decimal" aria-label="Hauteur du muret de cette ouverture en pouces" placeholder="sur mesure" value="'+(mstdO?'':esc(inch(mo).replace('"','')))+'">'+(mOwn?'<button type="button" class="btn small ghost" data-mo="reset">Comme le projet ('+esc(inch(+PP.muretH))+')</button>':'')+'</div><span class="hint">'+(mOwn?'Hauteur propre à cette ouverture. ':'Même hauteur que le projet. ')+'Le bas des fenêtres '+(state.project.align==='aucun'?'suit le muret de chaque ouverture (alignement « Non »).':'s\'aligne sur le muret le plus haut '+(state.project.align==='face'?'du mur.':'du projet.'))+'</span></div>'; }
     if(g.complete && r.L){
       var ln=r.lines;
       h+='<div class="lines"><div class="stat"><div class="label">Hauteur des fenêtres</div><div class="v">'+inch(ln.WH-ln.SL)+'</div><div class="s">'+(state.project.align==='aucun'?'propre à l\'ouverture':state.project.align==='face'?'alignés sur le mur':'alignés sur tout le projet')+'</div></div>'+
@@ -2146,7 +2428,7 @@ function renderComp(){
   box.querySelectorAll('[data-rm]').forEach(function(b){ b.addEventListener('click', function(){ o.prods.splice(o.sel,1); o.sel=Math.max(0,o.sel-1); save(); afterComp(); }); });
   box.querySelectorAll('.sub3 .chip[data-k]').forEach(function(b){ var inPrep=!!b.closest('#prepO'); b.addEventListener('click', function(){ var k=b.dataset.k, v=castV(b.dataset.v), before=activeList(state,o).join(); if(inPrep){ if(k==='imposte'||k==='impH') state.project.prep[k]=v; else setPrep(o.opts,k,v,false); } else o.prods[o.sel][k]=v; save(); if(activeList(state,o).join()!==before){ renderCard(false); renderPlan(); } else afterComp(); }); });
   box.querySelectorAll('[data-fs]').forEach(function(b){ b.addEventListener('click', function(){ o.fillSide=b.dataset.fs; save(); afterComp(); }); });
-  box.querySelectorAll('[data-rp]').forEach(function(b){ b.addEventListener('click', function(){ var P=state.project.prep; ['lip','mTop','mL','mR','bottom'].forEach(function(kk){ o.opts[kk]=P[kk]; }); save(); renderCard(false); renderPlan(); toast('Préparation remise comme le projet'); }); });
+  box.querySelectorAll('[data-rp]').forEach(function(b){ b.addEventListener('click', function(){ var P=state.project.prep; ['lip','mTop','mL','mR','bottom','bMoul'].forEach(function(kk){ o.opts[kk]=P[kk]; }); save(); renderCard(false); renderPlan(); toast('Préparation remise comme le projet'); }); });
   box.querySelectorAll('[data-tfx]').forEach(function(b){ b.addEventListener('click', function(){ o.opts.topFill='none'; save(); afterComp(); }); });
   box.querySelectorAll('[data-sts]').forEach(function(b){ b.addEventListener('click', function(){ var P=o.prods[+b.dataset.pi]; if(!P) return; P.stOff=Math.round(((+P.stOff||0)+(+b.dataset.sts))*16)/16; save(); afterComp(); toast('Porte décalée : décalage total '+(P.stOff<0?'−':'+')+inch(Math.abs(P.stOff))); }); });
   var stCommit=function(inp,next){ var P=o.prods[o.sel], k=inp.dataset.sk, raw=inp.value.trim();
@@ -2155,14 +2437,14 @@ function renderComp(){
   box.querySelectorAll('.stIn').forEach(function(inp){ inp.addEventListener('change', function(){ stCommit(inp,false); }); inp.addEventListener('keydown', function(e){ if(e.key==='Enter'||(e.key==='Tab'&&!e.shiftKey)){ e.preventDefault(); stCommit(inp,true); } }); });
   box.querySelectorAll('.stOffIn').forEach(function(inp){ inp.addEventListener('change', function(){ var raw=inp.value.trim().replace('−','-'), neg=/^-/.test(raw), v=raw?parseInch(raw.replace(/^[-+]\s*/,'')):0; if(!isFinite(v)){ toast('Décalage illisible'); return; } o.prods[o.sel].stOff=(neg?-1:1)*v; save(); afterComp(); }); });
   box.querySelectorAll('[data-ov]').forEach(function(b){ b.addEventListener('click', function(){ var P=o.prods[+b.dataset.pi]; if(!P) return; P.ov=P.ov||{}; if(b.dataset.ov) P.ov[b.dataset.rk]=b.dataset.ov; else delete P.ov[b.dataset.rk]; save(); afterComp(); toast(b.dataset.ov==='sp'?'Spreader bar ajouté sur cet item seulement':b.dataset.ov==='maison'?'Item en fabrication maison : il passe dans la commande Moreau PRS':'Item remis au choix du projet'); }); });
+  box.querySelectorAll('[data-hok]').forEach(function(b){ b.addEventListener('click', function(){ var P=state.project; P.hOk=P.hOk||{}; P.hOk[b.dataset.hok]=+b.dataset.v; save(); afterComp(); toast('Hauteur uniforme validée : '+inch(+b.dataset.v)); }); });
+  box.querySelectorAll('.hFixIn').forEach(function(inp){ inp.addEventListener('change', function(){ var v=parseInch(inp.value); if(isFinite(v)&&v>12){ state.project.hFix=f16(v); state.project.hOk={}; save(); afterComp(); toast('Hauteur des fenêtres imposée pour le projet : '+inch(state.project.hFix)+' (modifiable dans Projet)'); } else toast('Hauteur illisible'); }); });
   box.querySelectorAll('[data-tf]').forEach(function(b){ b.addEventListener('click', function(){ o.opts.topFill=+b.dataset.tf; save(); afterComp(); toast('Filler du haut de '+inch(+b.dataset.tf)+' ajouté'); }); });
   box.querySelectorAll('.topFillIn').forEach(function(inp){ inp.addEventListener('change', function(){ var v=parseInch(inp.value); if(isFinite(v)&&v>0){ if(v<3) toast('Minimum 3" : filler mis à 3"'); o.opts.topFill=f16(Math.max(3,v)); save(); afterComp(); } else toast('Hauteur illisible'); }); });
   box.querySelectorAll('[data-act="alignDrop"]').forEach(function(b){ b.addEventListener('click', function(){ state.project.alignDrop=b.dataset.v==='1'; save(); afterComp(); toast(state.project.alignDrop?'Les autres ouvertures suivent maintenant cette tête':'Les autres ouvertures reprennent leur hauteur'); }); });
   box.querySelectorAll('.chip[data-pk]').forEach(function(b){ b.addEventListener('click', function(){ o.pointe[b.dataset.pk]=castV(b.dataset.v); save(); afterComp(); }); });
   box.querySelectorAll('.chip[data-k="serie"]').forEach(function(b){ b.addEventListener('click', function(){ o.serie=b.dataset.v; save(); afterComp(); }); });
   box.querySelectorAll('.muretIn').forEach(function(inp){ inp.addEventListener('change', function(){ var v=parseInch(inp.value); if(isFinite(v)&&v>0){ o.opts.muretH=f16(v); save(); afterComp(); } else toast('Hauteur illisible'); }); });
-  box.querySelectorAll('[data-mo]').forEach(function(b){ b.addEventListener('click', function(){ if(b.dataset.mo==='reset'){ delete o.muretOwn; toast('Hauteur du muret remise comme le projet'); } else { o.muretOwn=+b.dataset.mo; } save(); renderCard(false); renderPlan(); }); });
-  box.querySelectorAll('.muretOwnIn').forEach(function(inp){ inp.addEventListener('change', function(){ var v=parseInch(inp.value); if(isFinite(v)&&v>0){ o.muretOwn=f16(v); save(); renderCard(false); renderPlan(); } else toast('Hauteur illisible'); }); });
   box.querySelectorAll('.impIn').forEach(function(inp){ inp.addEventListener('change', function(){ var v=parseInch(inp.value); if(isFinite(v)&&v>0){ state.project.prep.impH=f16(v); save(); afterComp(); } else toast('Hauteur illisible'); }); });
   var pm=$('patioModel'); if(pm) pm.addEventListener('change', function(){ o.prods[o.sel].model=pm.value; save(); afterComp(); });
   var fw=$('fillW'); if(fw) fw.addEventListener('change', function(){ var v=parseInch(fw.value); if(isFinite(v)&&v>0){ o.prods[o.sel].w=f16(v); save(); afterComp(); } else toast('Largeur illisible'); });
@@ -2184,6 +2466,7 @@ function msgsHTML(list){ if(!list.length) return '';
     if(m.act==='spItem') b = '<div class="row" style="margin-top:8px;gap:8px"><button type="button" class="btn small primary" data-ov="sp" data-pi="'+m.pi+'" data-rk="'+esc(m.rk)+'">Spreader bar Oui pour cet item</button><button type="button" class="btn small" data-ov="maison" data-pi="'+m.pi+'" data-rk="'+esc(m.rk)+'">Fabrication maison (commande à Moreau PRS)</button></div>';
     if(m.act==='stShift') b = '<button type="button" class="btn small primary" data-sts="'+m.v+'" data-pi="'+m.pi+'" style="margin-top:8px">'+esc(m.t1)+'</button>';
     if(m.act==='stShift2') b = '<div class="row" style="margin-top:8px;gap:8px"><button type="button" class="btn small primary" data-sts="'+m.v1+'" data-pi="'+m.pi+'">'+esc(m.t1)+'</button><button type="button" class="btn small" data-sts="'+m.v2+'" data-pi="'+m.pi+'">'+esc(m.t2)+'</button></div>';
+    if(m.act==='hUni') b = '<div class="row" style="margin-top:8px;gap:8px;align-items:center"><button type="button" class="btn small primary" data-hok="'+esc(m.key)+'" data-v="'+m.v+'">Continuer avec '+inch(m.v)+'</button><input class="tiny num hFixIn" inputmode="decimal" aria-label="Changer la hauteur des fenêtres" placeholder="changer la hauteur"></div>';
     if(m.act==='ovUndo') b = '<button type="button" class="btn small ghost" data-ov="" data-pi="'+m.pi+'" data-rk="'+esc(m.rk)+'" style="margin-top:6px">Annuler, revenir au choix du projet</button>';
     return '<li class="'+m.lvl+'">'+esc(m.t)+(b?'<div>'+b+'</div>':'')+'</li>'; }).join('')+'</ul>'; }
 function fillOther(p){ return ([4,6,8,10,12,16,24].indexOf(+p.w)<0 && p.w!=='auto') ? esc(inch(+p.w).replace('"','')) : ''; }
@@ -2389,7 +2672,89 @@ $('s-tol').addEventListener('input', function(e){ var v=parseFloat(String(e.targ
 $('s-units').addEventListener('change', function(e){ state.settings.units=e.target.value; save(); });
 $('s-sound').addEventListener('change', function(e){ state.settings.sound=e.target.value==='1'; save(); });
 function twoStep(btn,label,confirmLabel,action){ var armed=false; btn.addEventListener('click', function(){ if(!armed){ armed=true; btn.textContent=confirmLabel; setTimeout(function(){ armed=false; btn.textContent=label; },3000); return; } armed=false; btn.textContent=label; action(); }); }
-twoStep($('resetBlank'),'Nouveau projet vide','Confirmer : tout effacer', function(){ state=blankState(); save(); renderHeader(); setView('projet'); toast('Nouveau projet'); });
+$('resetBlank').addEventListener('click', function(){ showHome(); });
+$('hdrHome').addEventListener('click', function(){ showHome(); });
+/* ---------- Accueil : Nouveau / Ouvrir ---------- */
+function digitsOnly(inp){ inp.addEventListener('input', function(){ var d=soDigits(inp.value); if(inp.value!==d) inp.value=d; }); }
+digitsOnly($('h-new')); digitsOnly($('h-open'));
+function fmtDate(t){ try{ return new Date(t).toLocaleDateString('fr-CA',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
+function renderHomeList(){
+  var lib=libGet(), keys=Object.keys(lib).sort(function(a,b){ return (lib[b].t||0)-(lib[a].t||0); }), h=[];
+  var cur=null; try{ cur=hydrate(localStorage.getItem(KEY)); }catch(e){}
+  if(cur && !cur.example && !normSO(cur.project.soumission) && (cur.project.client||cur.project.adresse||allIds(cur).length)) h.push('<div class="hrow"><button type="button" class="btn open" data-cur="1"><span>Projet en cours, sans No SO</span><small>'+esc([cur.project.client,cur.project.adresse].filter(Boolean).join(' · ')||'—')+' · lui donner un SO dans Projet</small></button></div>');
+  keys.forEach(function(so){ var x=lib[so]; h.push('<div class="hrow"><button type="button" class="btn open" data-so="'+esc(so)+'"><span>'+esc(so)+(x.client?' · '+esc(x.client):'')+'</span><small>'+esc(x.adresse||'—')+' · modifié le '+esc(fmtDate(x.t))+sentLabel(so,x)+'</small></button><button type="button" class="btn small danger" data-del="'+esc(so)+'">Supprimer</button></div>'); });
+  if(!h.length) h.push('<small style="color:var(--muted)">Aucun projet enregistré sur cet appareil.</small>');
+  $('h-list').innerHTML=h.join('');
+  $('h-list').querySelectorAll('[data-so]').forEach(function(b){ b.addEventListener('click', function(){ openProject(b.dataset.so); }); });
+  $('h-list').querySelectorAll('[data-cur]').forEach(function(b){ b.addEventListener('click', function(){ state=cur; state._so=null; enterProject('projet'); }); });
+  $('h-list').querySelectorAll('[data-del]').forEach(function(b){ twoStep(b,'Supprimer','Confirmer', function(){ dropProject(b.dataset.del); if(state._so===b.dataset.del){ state=blankState(); try{ localStorage.removeItem(KEY); }catch(e){} } renderHomeList(); toast(b.dataset.del+' supprimé de l\'appareil'); }); });
+}
+function showHome(){ ['h-new','h-client','h-open'].forEach(function(id){ $(id).value=''; }); $('h-newErr').textContent=''; $('h-openErr').textContent=''; renderHomeList(); $('home').hidden=false; window.scrollTo(0,0); }
+function enterProject(view){ $('home').hidden=true; save(); renderHeader(); setView(view); }
+function openProject(so){
+  var s=null; try{ s=hydrate(localStorage.getItem(PFX+so)); }catch(e){}
+  if(!s){ $('h-openErr').textContent=so+' n\'est pas sur cet appareil'; return; }
+  s._so=so; state=s; enterProject(state.view&&state.view!=='reglages'?state.view:'projet'); toast(so+' ouvert');
+}
+$('h-openBtn').addEventListener('click', function(){ var so=normSO($('h-open').value); if(!so){ $('h-openErr').textContent='Entre les 5 chiffres du SO'; return; } openProject(so); });
+$('h-create').addEventListener('click', function(){
+  var so=normSO($('h-new').value), err=$('h-newErr');
+  if(!so){ err.textContent='Le No projet est obligatoire : SO suivi de 5 chiffres'; $('h-new').classList.add('bad'); return; }
+  if(libGet()[so]){ err.textContent=so+' existe déjà sur cet appareil : ouvre-le plus bas'; return; }
+  state=blankState(); state.project.soumission=so; state.project.client=$('h-client').value.trim(); state._so=so; storeProject(state);
+  enterProject('projet'); toast('Projet '+so+' créé');
+});
+/* ---------- Envoi au bureau : Drive (dossier SO) + courriel à Simon ---------- */
+var CFG='releve-envoi-cfg', OUT='releve-outbox-v1', sending=false;
+var CFG_DEF={url:'https://project-rainfall-952096190.development.catalystserverless.com/server/releve_envoi/', key:''};
+function cfgGet(){ var o={}; try{ o=JSON.parse(localStorage.getItem(CFG))||{}; }catch(e){} if(!o.url) o.url=CFG_DEF.url; if(!o.key) o.key=CFG_DEF.key; return o; }
+function cfgSet(o){ try{ localStorage.setItem(CFG, JSON.stringify(o)); }catch(e){} }
+function outGet(){ try{ return JSON.parse(localStorage.getItem(OUT))||{}; }catch(e){ return {}; } }
+function outSet(o){ try{ localStorage.setItem(OUT, JSON.stringify(o)); return true; }catch(e){ return false; } }
+function sentLabel(so,x){ if(outGet()[so]) return ' · <b style="color:var(--warn)">en attente d\'envoi</b>'; if(x&&x.sent) return ' · <b style="color:var(--good)">envoyé le '+esc(fmtDate(x.sent))+'</b>'; return ''; }
+function bonHtml(){
+  var css=Array.prototype.map.call(document.querySelectorAll('style'),function(s){ return s.textContent; }).join('\n');
+  var P=state.project, parts=['cmdSummary','cmdTable','bon'].map(function(id){ var el=$(id); return el?el.outerHTML:''; });
+  return '<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Relevé '+esc(P.soumission)+'</title><style>'+css+'\nbody{background:#fff;padding:16px}</style></head><body><h1>Relevé '+esc(P.soumission)+' · '+esc(P.client||'')+'</h1><p>'+esc(P.adresse||'')+' · relevé du '+esc(P.date||'')+(P.mesureur?' · par '+esc(P.mesureur):'')+'</p>'+parts.join('')+'</body></html>';
+}
+function setSendStatus(t){ var el=$('sendStatus'); if(el) el.innerHTML=t; }
+function queueSend(){
+  var so=normSO(state.project.soumission); if(!so||state.example){ toast('Il faut un No SO pour envoyer'); return; }
+  var c=cfgGet(); if(!c.url){ toast('Entre d\'abord l\'adresse du script dans Réglages'); setView('reglages'); return; }
+  storeProject(state);
+  var P=state.project, o=outGet();
+  o[so]={so:so, client:P.client||'', adresse:P.adresse||'', date:P.date||'', mesureur:P.mesureur||'', releve:JSON.stringify(state), bon:bonHtml(), t:Date.now()};
+  if(!outSet(o)){ var lite=JSON.parse(o[so].releve); Object.keys(lite.openings).forEach(function(k){ lite.openings[k].photos=[]; }); o[so].releve=JSON.stringify(lite); if(!outSet(o)){ toast('Mémoire pleine : envoi impossible'); return; } }
+  setSendStatus('En attente d\'envoi… (part tout seul dès qu\'il y a du réseau)'); flushOutbox(true);
+}
+function flushOutbox(loud){
+  var c=cfgGet(), o=outGet(), keys=Object.keys(o);
+  if(sending||!keys.length||!c.url) return;
+  if(navigator.onLine===false){ if(loud) setSendStatus('Pas de réseau : le relevé partira tout seul au retour du réseau.'); return; }
+  sending=true; var so=keys[0], item=o[so];
+  var body=JSON.stringify(Object.assign({key:c.key||'', action:'save'}, item));
+  fetch(c.url,{method:'POST', body:body, redirect:'follow'}).then(function(r){ return r.json(); }).then(function(res){
+    sending=false;
+    if(!res||!res.ok){ var er=new Error((res&&res.error)||'Réponse invalide'); er.permanent=!!(res&&res.permanent); throw er; }
+    var o2=outGet(); if(o2[so]&&o2[so].t===item.t) delete o2[so]; outSet(o2);
+    var lib=libGet(); if(lib[so]){ lib[so].sent=Date.now(); lib[so].folderUrl=res.folderUrl||''; libSet(lib); }
+    var msg=so+' envoyé'+(res.created?' (dossier « Mesures et notes » créé)':'')+(res.mailed===false?'. Le courriel à Simon n\'est pas parti : avise-le.':'. Simon a reçu le lien.');
+    toast(msg); if(state._so===so) setSendStatus('✓ '+esc(msg)+(res.folderUrl?' <a href="'+esc(res.folderUrl)+'" target="_blank" rel="noopener">Ouvrir le dossier</a>':''));
+    if(!$('home').hidden) renderHomeList();
+    flushOutbox(false);
+  }).catch(function(err){ sending=false; if(state._so===so||loud) setSendStatus(err.permanent?'<b style="color:var(--bad)">Pas envoyé : '+esc(err.message)+'</b>. Corrige puis réessaie avec « Envoyer au bureau ».':'Pas encore envoyé ('+esc(err.message||String(err))+'). Nouvel essai automatique.');
+    if(err.permanent){ var o3=outGet(); if(o3[so]&&o3[so].t===item.t){ delete o3[so]; outSet(o3); } toast(so+' : '+err.message); } });
+}
+$('sendOffice').addEventListener('click', queueSend);
+window.addEventListener('online', function(){ flushOutbox(false); });
+setInterval(function(){ flushOutbox(false); }, 60000);
+setTimeout(function(){ flushOutbox(false); }, 1500);
+(function(){ var c=cfgGet(); $('s-sendUrl').value=c.url||''; $('s-sendKey').value=c.key||'';
+  ['s-sendUrl','s-sendKey'].forEach(function(id){ $(id).addEventListener('input', function(){ cfgSet({url:$('s-sendUrl').value.trim(), key:$('s-sendKey').value.trim()}); }); });
+  $('s-sendTest').addEventListener('click', function(){ var c=cfgGet(), out=$('s-sendTestRes'); if(!c.url){ out.textContent='Adresse manquante'; return; } out.textContent='Test…';
+    fetch(c.url,{method:'POST', body:JSON.stringify({key:c.key||'', action:'ping'})}).then(function(r){ return r.json(); }).then(function(res){ out.textContent=res&&res.ok?'✓ Connexion OK':'✗ '+((res&&res.error)||'Réponse invalide'); }).catch(function(e){ out.textContent='✗ '+(e.message||e); }); });
+})();
+$('h-example').addEventListener('click', function(){ state=exampleState(); enterProject('mesure'); toast('Exemple : rien n\'est enregistré sous un SO'); });
 twoStep($('resetExample'),'Recharger l\'exemple','Confirmer : remplacer par l\'exemple', function(){ state=exampleState(); save(); renderHeader(); setView('mesure'); toast('Exemple rechargé'); });
 
 var actx=null;
@@ -2412,7 +2777,6 @@ function safeMirror(){
 }
 function lastCopy(cb){ idb().then(function(db){ var st=db.transaction(IDB_STORE,'readonly').objectStore(IDB_STORE), q=st.getAll(); q.onsuccess=function(){ var a=q.result||[]; a.sort(function(x,y){ return y.t-x.t; }); cb(a[0]||null); }; q.onerror=function(){ cb(null); }; }).catch(function(){ cb(null); }); }
 try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
-try{ if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js'); }catch(e){}
 var savedAt=null;
 function pendCount(){ try{ return JSON.parse(localStorage.getItem('mesures-envois-attente')||'[]').length; }catch(e){ return 0; } }
 function markSaved(){ savedAt=new Date(); drawInd(); }
@@ -2420,15 +2784,13 @@ function drawInd(){ var e=$('saveInd'); if(!e) return; var p=pendCount(), h=save
   e.textContent=(h?'Enregistré '+h:'')+(navigator.onLine===false?' · hors connexion':'')+(p?' · '+p+' envoi'+(p>1?'s':'')+' en attente':''); e.style.color=p?'var(--warn)':''; }
 window.addEventListener('online',function(){ drawInd(); flushEnvois(); }); window.addEventListener('offline',drawInd);
 function bkMsg(t,l){ $('bkMsg').innerHTML=t?'<li class="'+(l||'info')+'">'+t.replace(/</g,'&lt;')+'</li>':''; }
-function restoreState(json){ var s=JSON.parse(json); if(!(s&&s.project&&s.openings&&s.project.faces)) throw new Error('Fichier non reconnu'); try{ localStorage.setItem(KEY,json); }catch(e){} location.reload(); }
+function restoreState(json){ var s=JSON.parse(json); if(!(s&&s.project&&s.openings&&s.project.faces)) throw new Error('Fichier non reconnu'); try{ localStorage.setItem(KEY,json); }catch(e){} try{ if(normSO(s.project.soumission)) storeProject(s,json); }catch(e){} location.reload(); }
 $('bkExport').addEventListener('click',function(){
   var b=new Blob([JSON.stringify(state)],{type:'application/json'}), a=document.createElement('a'), nm=(state.project.soumission||state.project.client||'releve').replace(/[^\w.-]+/g,'_');
   a.href=URL.createObjectURL(b); a.download='releve-'+nm+'-'+new Date().toISOString().slice(0,10)+'.json'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },500); bkMsg('Copie exportée.','ok'); });
 $('bkImportBtn').addEventListener('click',function(){ $('bkFile').click(); });
 $('bkFile').addEventListener('change',function(){ var f=this.files[0]; if(!f) return; if(!window.confirm('Remplacer le relevé actuel par ce fichier ?')) return; var r=new FileReader(); r.onload=function(){ try{ restoreState(String(r.result)); }catch(e){ bkMsg('Impossible : '+e.message,'err'); } }; r.readAsText(f); });
 $('bkLast').addEventListener('click',function(){ lastCopy(function(c){ if(!c){ bkMsg('Aucune copie de sécurité trouvée.','warn'); return; } if(window.confirm('Restaurer la copie du '+new Date(c.t).toLocaleString('fr-CA')+(c.client?' ('+c.client+')':'')+' ?')) try{ restoreState(c.json); }catch(e){ bkMsg('Impossible : '+e.message,'err'); } }); });
-/* au démarrage : mémoire principale vide mais copie de secours présente (données du navigateur effacées) -> proposer de restaurer */
-(function(){ var vide=false; try{ vide=!localStorage.getItem(KEY); }catch(e){} if(vide) lastCopy(function(c){ if(c && window.confirm('Une copie de sécurité du '+new Date(c.t).toLocaleString('fr-CA')+(c.client?' ('+c.client+')':'')+' a été retrouvée. La restaurer ?')) try{ restoreState(c.json); }catch(e){} }); })();
 
 /* ===== Envoi des moulures vers la production (liste de Simon) ===== */
 function prodOuvertures(){
@@ -2457,7 +2819,7 @@ $('env-go').addEventListener('click', function(){
   if(!d.n){ envMsg('Aucune moulure à envoyer.','err'); return; }
   var nip='',code=''; try{ nip=localStorage.getItem('horaire-nip')||''; code=localStorage.getItem('horaire-simon')||''; }catch(e){}
   if(!code){ code=window.prompt('Code Simon')||''; if(!code) return; }
-  var charge={client:P.client,so:P.soumission||'',couleur:$('env-coul').value,dateReq:date,urgent:$('env-urg').checked,notes:'Outil de mesures · relevé du '+(P.date||''),ouvertures:d.ouvertures,releve:releveSansPhotos()};
+  var charge={client:P.client,so:soDigits(P.soumission),couleur:$('env-coul').value,dateReq:date,urgent:$('env-urg').checked,notes:'Outil de mesures · relevé du '+(P.date||''),ouvertures:d.ouvertures,releve:releveSansPhotos()};
   $('env-go').disabled=true; envMsg('Envoi…');
   envoyer(charge,nip,code,function(res){
     $('env-go').disabled=false;
@@ -2487,10 +2849,14 @@ function flushEnvois(){
     .catch(function(){ flushing=false; });
 }
 setInterval(flushEnvois,60000); setTimeout(flushEnvois,3000); setTimeout(drawInd,500);
+try{ if(window.MESURES_URL){ $('retourHoraire').hidden=false; } }catch(e){}
 
 renderHeader();
-setView(state.view||'mesure');
+showHome();
 })();
 </script>
 
+<script>
+try{ if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js'); }catch(e){}
+</script>
 </body></html>
