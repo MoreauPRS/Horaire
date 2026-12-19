@@ -399,7 +399,18 @@ function placer(liste){
     }
     return s;
   };
+  // 19 déc. 2026 : job TERMINÉE = barre à ses VRAIES dates (début réel, ou fin moins la durée, jusqu'à « Fin des travaux »),
+  // sans les règles d'équipe (existence, réserve, congés). Placée en premier : elle ne bouge plus jamais.
+  tri.filter(x=>x.terminee&&x.fint).forEach(x=>{
+    const d0=x.deb&&x.deb<=x.fint?x.deb:x.fint, s=[];
+    for(let j=d0,g=0;j<=x.fint&&g<400;j=add(j,1),g++){if(ouvrable(j))s.push(j+'am',j+'pm')}
+    if(!s.length)s.push(x.fint+'am',x.fint+'pm');
+    if((x.demi||2)===1&&s.length===2)s.pop();
+    s.forEach(k=>occ[x.eq+k]=1);
+    x.slots=s;x.debut=s[0].slice(0,10);x.fin=s[s.length-1].slice(0,10);x.alt=false;x.placeeFin=true;
+  });
   tri.forEach(x=>{
+    if(x.placeeFin)return;
     // v13 : source unique. Le plan des demi-journées écrit par cedule_coeur est affiché tel quel
     // (ignoré seulement s'il est périmé : il ne commence pas à la date estimée, ou la job est terminée).
     if(x.plan&&!x.terminee&&x.deb&&x.plan.slice(0,8)===x.deb.replace(/-/g,'')){
