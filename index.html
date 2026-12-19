@@ -1453,12 +1453,15 @@ document.getElementById('vueProd').addEventListener('click',ev=>{
 document.getElementById('vueProd').addEventListener('input',ev=>{if(ev.target.id==='prNom')PR.nom=ev.target.value});
 
 // ================= Profils : quels onglets chaque tablette voit =================
-// Adresse de la page + ?profil=francois | installateurs | simon   (sans paramètre ou ?profil=tout : tous les onglets, ex. téléphone du patron)
+// Adresse de la page + ?profil=francois | installateurs | simon | vendeurs | nicolas   (sans paramètre ou ?profil=tout : tous les onglets, ex. téléphone du patron)
 // Le choix est mémorisé dans la tablette. Ce n'est pas une sécurité : les fonctions de Simon restent protégées par son code.
 const PROFILS={
   francois:{nom:'François',onglets:['inst','cue','liv','prod','rec']},
   installateurs:{nom:'Installateurs',onglets:['inst','liv']},
   simon:{nom:'Simon',onglets:['inst','cue','liv','prod','mes']},
+  // 19 déc. 2026 : vendeurs et Nicolas (horaire + où en est le matériel)
+  vendeurs:{nom:'Vendeurs',onglets:['inst','cue','liv']},
+  nicolas:{nom:'Nicolas',onglets:['inst','cue','liv']},
   tout:{nom:'Tout',onglets:['inst','cue','liv','prod','rec','mes']}
 };
 (function(){
