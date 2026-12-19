@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Validation de confirmation — Moreau PRS</title>
-<!-- valider.html v3 (13 déc. 2026) : ?relire=… (bouton « C'est corrigé — relire » des courriels « À associer »).
+<!-- valider.html v4 (18 déc. 2026) : ?regle=…&d=a|r (boutons Approuver / Refuser du courriel d'apprentissage du vendredi), un seul clic. Aussi : « Oui » sur une confirmation qui concorde = un seul clic.
+     valider.html v3 (13 déc. 2026) : ?relire=… (bouton « C'est corrigé — relire » des courriels « À associer »).
      valider.html v2 (13 déc. 2026) : boutons Oui / Non des nouveaux courriels (v=oui, v=non) ; Bon / Faux des anciens toujours acceptés.
      valider.html v1 (5 déc. 2026) — dépôt GitHub « Horaire » (MoreauPRS), à côté de index.html.
      Ouverte par les boutons ✅ Bon / ❌ Faux des courriels « [À valider] ». Envoie la réponse au script « Horaire tablette »
@@ -47,6 +48,31 @@ async function envoyer(q, bouton) {
   catch (e) { erreur('Pas de réponse du serveur : ' + e); if (bouton) bouton.disabled = false; }
 }
 (async function () {
+  // v4 : décision sur une règle proposée (courriel du vendredi). Un seul clic : la décision s'applique en ouvrant la page.
+  const RG = P.get('regle');
+  if (RG) {
+    const apiG = async q => (await fetch(URL_SCRIPT, { method: 'POST', body: JSON.stringify({ fn: 'decisionRegle', args: [Object.assign({ regle: RG }, q)] }) })).json();
+    const carte = r => `<p class="doux">${esc(r.fournisseur)} · ${esc(r.type)}</p><p><b>« ${esc(r.motif)} »</b></p><p class="ecarts">${esc(r.explication)}</p>`;
+    const annuler = () => { const b = document.getElementById('ann'); if (b) b.onclick = async e => { e.target.disabled = true;
+      try { const r = await apiG({ action: 'annuler' }); if (!r.ok) { erreur(r.err); return; } fin('Annulée', 'La règle est désactivée : elle ne s\'applique plus.', 'var(--rouge)'); } catch (err) { erreur('Pas de réponse du serveur : ' + err); } }; };
+    try {
+      const d = P.get('d') === 'a' ? 'a' : 'r';
+      const r = await apiG({ action: 'decider', d: d });
+      if (!r.ok) { erreur(r.err); return; }
+      if (r.fait === 'deja') {
+        zone.innerHTML = `<h1>Déjà décidée</h1>` + carte(r) + `<p class="msg">Décision : <b>${esc(r.decision || '?')}</b> le ${esc(r.traite)}</p>` +
+          (r.decision === 'Approuver' ? `<p><button class="rouge" id="ann">Je me suis trompé : désactiver cette règle</button></p>` : '<p class="doux">Tu peux fermer cette page.</p>');
+        annuler(); return;
+      }
+      if (r.fait === 'Approuver') {
+        zone.innerHTML = `<h1 style="color:var(--vert)">✅ Règle approuvée</h1>` + carte(r) + `<p class="msg">Elle s'applique dès la prochaine confirmation (n° ${esc(r.id)}).</p>` +
+          `<p><button class="rouge" id="ann">Je me suis trompé : annuler</button></p><p class="doux">Sinon, tu peux fermer cette page.</p>`;
+        annuler(); return;
+      }
+      fin('Règle refusée', 'Elle ne sera pas appliquée.', 'var(--rouge)');
+    } catch (e) { erreur('Pas de réponse du serveur : ' + e); }
+    return;
+  }
   // v3 : relecture d'une confirmation « À associer »
   const R = P.get('relire');
   if (R) {
@@ -71,6 +97,8 @@ async function envoyer(q, bouton) {
   if (i.deja) { zone.innerHTML = tete + `<p class="msg">Déjà répondu : <b>${esc(i.verdict)}</b> le ${esc(i.repondu)}${i.crm ? '<br>CRM : ' + esc(i.crm) : ''}</p><p class="doux">Tu peux fermer cette page.</p>`; return; }
   const dateClaire = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); if (!m) return iso || 'non indiquée';
     const d = new Date(+m[1], +m[2] - 1, +m[3]); return d.toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); };
+  // v4 : tout concorde = un seul clic (cas Ouellet-02843 du 15 déc. : le 2e bouton n'avait pas été cliqué)
+  if (V === 'oui' && i.conforme) { zone.innerHTML = tete + '<p class="doux">Inscription au CRM…</p>'; envoyer({ action: 'oui', c: '' }); return; }
   if (V === 'oui') {
     zone.innerHTML = tete + `<p>Livraison annoncée : <b>${esc(dateClaire(i.livraison))}</b></p>` +
       (i.conforme ? '' : `<p class="doux">Le système avait signalé un point à vérifier. Pourquoi est-ce correct quand même ? <i>(facultatif, ça aide le système à apprendre)</i></p><textarea id="c" placeholder="ex. : BL veut dire Black chez Sunspace"></textarea>`) +
